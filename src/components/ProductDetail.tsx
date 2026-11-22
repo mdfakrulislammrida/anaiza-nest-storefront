@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { formatPrice } from "@/lib/format";
-import { pricedView } from "@/lib/pricing";
+import { resolveVariant, shownPrice } from "@/lib/liveProduct";
 import { stockWords } from "@/lib/cardTag";
 import ProductGallery from "@/components/ProductGallery";
 import AddToCartForm from "@/components/AddToCartForm";
@@ -38,24 +38,29 @@ export default function ProductDetail({
   product,
   related,
   reviews = null,
+  pending = false,
 }: {
   product: Product;
   related: Product[];
   // The first page of approved reviews, built into the page (null where it is not known, such as the client-only shell).
   reviews?: ReviewsPage | null;
+  // True while the page holds only what it was built with and the live product is on its way: the price, the stock words and the SKU are then a
+  // placeholder (same room, nothing shown that may be out of date) and nothing can be added to the cart.
+  pending?: boolean;
 }) {
   const { siteSettings } = useSiteSettings();
   const policy = resolvePolicy(siteSettings);
   const codOn = siteSettings?.cod_enabled !== false;
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
-    product.variants?.[0] ?? null,
-  );
+  // Only the id of the chosen variant is kept; the variant itself is always read from the CURRENT product, so a refreshed product brings its own prices and
+  // stock, and the page opens on the first variant of whatever product it holds (the first render and every later one agree).
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
+  const selectedVariant: ProductVariant | null = resolveVariant(product.variants, selectedVariantId);
 
   // A variant only overrides price/stock/image when the admin actually set
   // one; otherwise it behaves exactly like the plain product (see the
   // effective_* accessors on ProductVariant in the API).
   // A sale price of 0, or one not below the price, is no sale: never ৳0, never "Save 100%".
-  const view = pricedView(product, selectedVariant);
+  const view = shownPrice(product, selectedVariant);
   const stockQuantity = selectedVariant?.stock_quantity ?? product.stock_quantity;
   // Both sections are hidden when empty.
   const boxContents = (product.box_contents ?? []).filter((line) => line.trim() !== "");
@@ -116,13 +121,28 @@ export default function ProductDetail({
           )}
 
           {/* The price in Fraunces 500 32px navy; on a real sale the regular price beside it, struck through. */}
-          <div className="order-40">
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-price-page text-navy">{formatPrice(view.current)}</span>
-              {view.old !== null && <span className="font-sans text-body line-through text-stone">{formatPrice(view.old)}</span>}
+          {/* While the live product is on its way (pending) the price and the stock words keep their room but are not shown: a quiet bar stands in, so a
+              price that may have changed since the build is never seen and then replaced. Without JavaScript nothing would ever replace it, so the built
+              text is shown there. */}
+          <div className="order-40" aria-busy={pending || undefined}>
+            <noscript>
+              <style>{"[data-live-pending]{visibility:visible!important}[data-live-skeleton]{display:none!important}"}</style>
+            </noscript>
+            <p className="relative flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span data-live-pending={pending ? "" : undefined} className={`text-price-page text-navy ${pending ? "invisible" : ""}`}>
+                {formatPrice(view.current)}
+              </span>
+              {view.old !== null && (
+                <span data-live-pending={pending ? "" : undefined} className={`font-sans text-body line-through text-stone ${pending ? "invisible" : ""}`}>
+                  {formatPrice(view.old)}
+                </span>
+              )}
+              {pending && <span data-live-skeleton aria-hidden="true" className="absolute left-0 top-1/2 h-7 w-28 -translate-y-1/2 bg-linen motion-safe:animate-pulse" />}
             </p>
             {/* One quiet line about stock: three words, no badge. */}
-            <p className="mt-1 text-[0.9375rem] leading-6 text-stone">{stockWords(stockQuantity)}</p>
+            <p data-live-pending={pending ? "" : undefined} className={`mt-1 text-[0.9375rem] leading-6 text-stone ${pending ? "invisible" : ""}`}>
+              {stockWords(stockQuantity)}
+            </p>
           </div>
 
           {/* How it arrives and how it is paid, from the delivery settings (the days are never written here). */}
@@ -145,7 +165,7 @@ export default function ProductDetail({
           </ul>
 
           <div className="order-[60]">
-            <AddToCartForm product={product} selectedVariant={selectedVariant} onSelectVariant={setSelectedVariant} />
+            <AddToCartForm product={product} selectedVariant={selectedVariant} onSelectVariant={(variant) => setSelectedVariantId(variant.id)} pending={pending} />
           </div>
 
           {askLink && (
@@ -163,7 +183,9 @@ export default function ProductDetail({
             <TrustBadges compact omit={["Gift-ready", "Delivery", "Cash on delivery"]} />
           </div>
 
-          <p className="order-[95] text-caption text-stone">SKU: {selectedVariant?.sku ?? product.sku}</p>
+          <p data-live-pending={pending ? "" : undefined} className={`order-[95] text-caption text-stone ${pending ? "invisible" : ""}`}>
+            SKU: {selectedVariant?.sku ?? product.sku}
+          </p>
 
           <div className="order-[96]">
             <Accordion title="Delivery info">

@@ -234,6 +234,13 @@ export async function getProduct(slug: string): Promise<Product> {
   return withCheckedPrices(data);
 }
 
+// The product as it is right now, for a page that was built earlier: the same call, told not to use any stored answer (the API already says
+// no-cache; this makes sure no browser or proxy copy is ever used for a price). Used by the product page after it has loaded.
+export async function getProductLive(slug: string): Promise<Product> {
+  const { data } = await apiFetch<{ data: Product }>(`/products/${encodeURIComponent(slug)}`, { cache: "no-store" });
+  return withCheckedPrices(data);
+}
+
 export async function getProductReviews(slug: string, page = 1): Promise<ReviewsPage> {
   return apiFetch<ReviewsPage>(`/products/${encodeURIComponent(slug)}/reviews?page=${page}`);
 }

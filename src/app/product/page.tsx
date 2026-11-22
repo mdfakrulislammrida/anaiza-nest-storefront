@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ApiError, getProduct, getProducts } from "@/lib/api";
+import { viewItemProduct } from "@/lib/liveProduct";
 import { trackViewItem } from "@/lib/tracking";
 import ProductDetail from "@/components/ProductDetail";
 import type { Product } from "@/lib/types";
@@ -47,7 +48,8 @@ export default function ProductPage() {
         if (cancelled) return;
         setProduct(fetched);
         document.title = fetched.seo?.meta_title || fetched.name;
-        trackViewItem(fetched);
+        // This page was just read from the API: the price it shows is live, and the event carries it.
+        trackViewItem(viewItemProduct(fetched));
 
         const relatedRes = await getProducts({ category: fetched.category.slug, per_page: 5 }).catch(
           () => null,

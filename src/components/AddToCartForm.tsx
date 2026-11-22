@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCart, type CartAddableProduct } from "@/context/CartContext";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
 import { formatPrice } from "@/lib/format";
-import { pricedView } from "@/lib/pricing";
+import { buyState, shownPrice } from "@/lib/liveProduct";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { CTA } from "@/lib/brand";
 import type { Product, ProductVariant } from "@/lib/types";
@@ -14,10 +14,13 @@ export default function AddToCartForm({
   product,
   selectedVariant,
   onSelectVariant,
+  pending = false,
 }: {
   product: Product;
   selectedVariant: ProductVariant | null;
   onSelectVariant: (variant: ProductVariant) => void;
+  // The page still holds only what it was built with and the live product is on its way: nothing is added to the cart at a price that may be out of date.
+  pending?: boolean;
 }) {
   const router = useRouter();
   const { addItem } = useCart();
@@ -47,11 +50,11 @@ export default function AddToCartForm({
   // one for it; otherwise it inherits the product's (see effective_stock on
   // ProductVariant in the API).
   const stockQuantity = selectedVariant?.stock_quantity ?? product.stock_quantity;
-  const inStock = stockQuantity > 0;
+  const { inStock, canBuy } = buyState(stockQuantity, pending);
   const maxQuantity = Math.max(stockQuantity, 0);
   // Shown in the phone's sticky bar.
   // From the regular and the sale price alone (a sale price of 0 is no sale).
-  const view = pricedView(product, selectedVariant);
+  const view = shownPrice(product, selectedVariant);
   const unitPrice = view.current;
   const regularPrice = view.old ?? view.current;
   const onSale = view.onSale;
@@ -61,7 +64,8 @@ export default function AddToCartForm({
       id: product.id,
       slug: product.slug,
       name: product.name,
-      effective_price: selectedVariant?.effective_price ?? product.effective_price,
+      // The price the page shows (and so the one the cart line and the add_to_cart event carry): the same rule, from the same product and variant.
+      effective_price: unitPrice,
       price: regularPrice,
       stock_quantity: stockQuantity,
       sku: product.sku,
@@ -70,12 +74,12 @@ export default function AddToCartForm({
   }
 
   function handleAddToCart() {
-    if (!inStock) return;
+    if (!canBuy) return;
     addItem(cartAddableProduct(), selectedVariant, quantity);
   }
 
   function handleBuyNow() {
-    if (!inStock) return;
+    if (!canBuy) return;
     addItem(cartAddableProduct(), selectedVariant, quantity);
     router.push("/checkout");
   }
@@ -91,7 +95,7 @@ export default function AddToCartForm({
                 key={variant.id}
                 type="button"
                 onClick={() => onSelectVariant(variant)}
-                disabled={variant.stock_quantity <= 0}
+                disabled={!pending && variant.stock_quantity <= 0}
                 className={`rounded-btn border px-4 py-2 text-button transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   variant.id === selectedVariant?.id
                     ? "border-navy bg-navy text-ivory"
@@ -99,7 +103,7 @@ export default function AddToCartForm({
                 }`}
               >
                 {variant.name}: {variant.value}
-                {variant.stock_quantity <= 0 ? " (Sold out)" : ""}
+                {!pending && variant.stock_quantity <= 0 ? " (Sold out)" : ""}
               </button>
             ))}
           </div>
@@ -134,7 +138,7 @@ export default function AddToCartForm({
         <button
           type="button"
           onClick={handleAddToCart}
-          disabled={!inStock}
+          disabled={!canBuy}
           className="h-[3.25rem] rounded-btn bg-navy px-4 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {inStock ? "Add to cart" : "Sold out"}
@@ -142,7 +146,7 @@ export default function AddToCartForm({
         <button
           type="button"
           onClick={handleBuyNow}
-          disabled={!inStock}
+          disabled={!canBuy}
           className="col-span-2 h-[3.25rem] rounded-btn bg-burgundy px-4 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {codOn ? CTA.order : "Order now"}
@@ -152,7 +156,7 @@ export default function AddToCartForm({
       {/* A phone only, and only after the buttons above have scrolled up out of sight: the price and one Add to cart, 64 px
           tall. It is mounted only while shown, so the cookie banner and the WhatsApp bubble (which measure
           [data-bottom-bar]) lift by exactly its height, and sit back down when it goes. */}
-      {phone && barShown && (
+      {phone && barShown && !pending && (
         <div
           data-bottom-bar
           className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-between gap-4 border-t border-linen bg-ivory px-4 pb-[env(safe-area-inset-bottom)]"
@@ -164,7 +168,7 @@ export default function AddToCartForm({
           <button
             type="button"
             onClick={handleAddToCart}
-            disabled={!inStock}
+            disabled={!canBuy}
             className="h-11 shrink-0 rounded-btn bg-navy px-6 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {inStock ? "Add to cart" : "Sold out"}
