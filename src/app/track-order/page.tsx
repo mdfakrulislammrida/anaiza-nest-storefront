@@ -1,5 +1,6 @@
 "use client";
 
+import OrderPreorderNote from "@/components/OrderPreorderNote";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ApiError, lookupOrder } from "@/lib/api";
@@ -89,6 +90,7 @@ export default function TrackOrderPage() {
             </span>
           </div>
           {orderStatusNote(order.status) && <p className="mt-3 text-body text-stone">{orderStatusNote(order.status)}</p>}
+          <OrderPreorderNote order={order} />
 
           {order.payment_status && order.payment_status !== "cod" && (
             <div className="mt-4">

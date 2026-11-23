@@ -25,7 +25,7 @@ const FALLBACK_NAV_LINKS: NavLink[] = [
 const ICON_BUTTON_CLASS =
   "flex h-11 w-11 items-center justify-center rounded-btn text-navy transition-colors hover:bg-linen";
 
-export default function Header({ categories: initialCategories = [] }: { categories?: CategorySummary[] }) {
+export default function Header({ categories: initialCategories = [], hasPreorders = false }: { categories?: CategorySummary[]; hasPreorders?: boolean }) {
   const { itemCount, openDrawer } = useCart();
   const { items: wishlistItems } = useWishlist();
   const { siteSettings } = useSiteSettings();
@@ -72,6 +72,11 @@ export default function Header({ categories: initialCategories = [] }: { categor
     url: link.url,
     children: link.children?.map((child) => ({ label: child.label, url: child.url })),
   }));
+  // Pre-orders: right after Shop, unless the admin's menu already links to it.
+  if (hasPreorders && !items.some((item) => item.url === "/pre-orders")) {
+    const shop = items.findIndex((item) => item.url === "/shop");
+    items.splice(shop >= 0 ? shop + 1 : items.length, 0, { label: "Pre-orders", url: "/pre-orders" });
+  }
   if (menuCategories.length > 0 && !siteSettings?.nav_auto_categories) {
     const categoriesItem: MenuItem = {
       label: "Categories",

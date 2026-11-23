@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "./config";
 import { fetchJsonStrict } from "./buildFetch";
 import { withCheckedPrices } from "./pricing";
+import { saleKind } from "./preorder";
 import type { FormProof } from "./formGuard";
 import type { SlugRedirectEntry } from "./slugs";
 import type { RecoveredCart } from "./cartRecovery";
@@ -136,6 +137,7 @@ export async function getProducts(
   if (params.is_new) query.set("is_new", "1");
   if (params.is_featured) query.set("is_featured", "1");
   if (params.on_sale) query.set("on_sale", "1");
+  if (params.preorder) query.set("preorder", "1");
   if (params.min_price !== undefined) query.set("min_price", String(params.min_price));
   if (params.max_price !== undefined) query.set("max_price", String(params.max_price));
   if (params.sort && params.sort !== "relevant") query.set("sort", params.sort);
@@ -205,6 +207,8 @@ export interface HomeCatalog {
   hotDeals: Product[];
   bestsellers: Product[];
   newArrivals: Product[];
+  // The pre-order products (only those that can still be pre-ordered).
+  preorders: Product[];
 }
 
 /**
@@ -213,10 +217,12 @@ export interface HomeCatalog {
  * in sync about what "home page content" means.
  */
 export async function getHomeCatalog(): Promise<HomeCatalog> {
-  const [hotDealsRes, featuredRes, newArrivalsRes] = await Promise.all([
+  const [hotDealsRes, featuredRes, newArrivalsRes, preordersRes] = await Promise.all([
     getProducts({ on_sale: true, per_page: 5 }),
     getProducts({ is_featured: true, per_page: 8 }),
     getProducts({ is_new: true, sort: "newest", per_page: 9 }),
+    // An API that does not know the pre-order filter would answer with every product, so only what says it is a pre-order is kept; a failure is no row.
+    getProducts({ preorder: true, per_page: 8 }).catch(() => null),
   ]);
 
   let bestsellers = featuredRes.data;
@@ -224,7 +230,9 @@ export async function getHomeCatalog(): Promise<HomeCatalog> {
     bestsellers = (await getProducts({ sort: "newest", per_page: 8 })).data;
   }
 
-  return { hotDeals: hotDealsRes.data, bestsellers, newArrivals: newArrivalsRes.data };
+  const preorders = (preordersRes?.data ?? []).filter((product) => saleKind(product) === "preorder");
+
+  return { hotDeals: hotDealsRes.data, bestsellers, newArrivals: newArrivalsRes.data, preorders };
 }
 
 export async function getProduct(slug: string): Promise<Product> {

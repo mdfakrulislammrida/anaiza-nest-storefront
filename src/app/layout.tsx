@@ -12,7 +12,8 @@ import CartDrawer from "@/components/CartDrawer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import CheckoutSessionReporter from "@/components/CheckoutSessionReporter";
 import PopupManager from "@/components/PopupManager";
-import { getCategories, getCookieConsentSettings, getMarketingSettings, getSiteSettings } from "@/lib/api";
+import { getCategories, getCookieConsentSettings, getMarketingSettings, getProducts, getSiteSettings } from "@/lib/api";
+import { saleKind } from "@/lib/preorder";
 import { BRAND } from "@/lib/brand";
 import { SITE_URL } from "@/lib/config";
 import { siteJsonLd } from "@/lib/jsonld";
@@ -122,13 +123,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The header's Categories menu is built from the categories as of this build; a category added
   // later is linked only after the next build, because its page doesn't exist until then.
   const categories = await getCategories().catch(() => []);
+  // A "Pre-orders" menu entry while there is something to pre-order (as of this build).
+  const hasPreorders = await getProducts({ preorder: true, per_page: 24 })
+    .then((result) => result.data.some((product) => saleKind(product) === "preorder"))
+    .catch(() => false);
 
   // The frame around every page. Landing pages (/lp/...) draw their own (logo only, or these same pieces by choice), so
   // the layout hides them there and hands them over through LandingChromeProvider.
   const top = (
     <>
       <TopPromoBar />
-      <Header categories={categories} />
+      <Header categories={categories} hasPreorders={hasPreorders} />
     </>
   );
   const bottom = <Footer cookieBanner={Boolean(cookieConsent?.enabled)} />;

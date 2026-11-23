@@ -88,7 +88,7 @@ function readJson(storage: StorageLike, key: string): { value: unknown } | null 
 export function cartLine(value: unknown): CartItem | null {
   if (!isRecord(value)) return null;
 
-  const { key, productId, slug, name, price, regularPrice, image, variantId, variantLabel, sku, category, quantity, stock } = value;
+  const { key, productId, slug, name, price, regularPrice, image, variantId, variantLabel, sku, category, quantity, stock, preorder, preorderDate } = value;
 
   if (!isText(key) || !isCount(productId) || !isText(slug) || !isText(name)) return null;
   if (!isAmount(price) || !isCount(quantity) || !isAmount(stock)) return null;
@@ -99,6 +99,11 @@ export function cartLine(value: unknown): CartItem | null {
   const line: CartItem = { key, productId, slug, name, price, image, variantId, variantLabel, quantity, stock };
   if (sku !== undefined) line.sku = sku;
   if (isText(category)) line.category = category;
+  // A pre-order line (and the date it was added with); a cart saved before pre-orders existed has neither.
+  if (preorder === true) {
+    line.preorder = true;
+    if (isText(preorderDate)) line.preorderDate = preorderDate;
+  }
   // Only a real, higher regular price is kept; anything else is just not a sale line.
   if (isAmount(regularPrice) && regularPrice > price) line.regularPrice = regularPrice;
 

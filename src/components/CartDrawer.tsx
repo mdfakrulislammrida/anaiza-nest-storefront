@@ -4,11 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { maxQuantityFor, useCart } from "@/context/CartContext";
 import { itemsLabel } from "@/lib/checkout";
+import { expectedText } from "@/lib/preorder";
+import MixedCartNotice from "@/components/MixedCartNotice";
 import FreeDeliveryProgress from "@/components/FreeDeliveryProgress";
 import { formatPrice } from "@/lib/format";
 
 export default function CartDrawer() {
-  const { items, itemCount, subtotal, isDrawerOpen, closeDrawer, updateQuantity, removeItem } = useCart();
+  const { items, itemCount, subtotal, isDrawerOpen, closeDrawer, updateQuantity, removeItem, cartKind } = useCart();
 
   if (!isDrawerOpen) return null;
 
@@ -76,7 +78,12 @@ export default function CartDrawer() {
                       </button>
                     </div>
                     {item.variantLabel && <p className="text-caption text-stone">{item.variantLabel}</p>}
-                    {item.stock > 0 && item.quantity >= item.stock && (
+                    {item.preorder && (
+                      <p className="text-caption font-medium text-navy">
+                        Pre-order{expectedText(item.preorderDate, "short") ? ` · ${expectedText(item.preorderDate, "short")}` : ""}
+                      </p>
+                    )}
+                    {!item.preorder && item.stock > 0 && item.quantity >= item.stock && (
                       <p className="text-caption text-stone">
                         {item.stock === 1 ? "Only 1 available" : `Only ${item.stock} available`}
                       </p>
@@ -126,13 +133,19 @@ export default function CartDrawer() {
             <p className="mt-1 text-caption text-stone">
               Shipping and payment method (bKash / Nagad / Rocket / COD) selected at checkout.
             </p>
-            <Link
-              href="/checkout"
-              onClick={closeDrawer}
-              className="mt-4 flex h-11 items-center justify-center rounded-btn bg-navy text-button text-ivory transition-opacity hover:opacity-90"
-            >
-              Checkout
-            </Link>
+            {cartKind === "mixed" ? (
+              <div className="mt-4">
+                <MixedCartNotice onChoose={closeDrawer} />
+              </div>
+            ) : (
+              <Link
+                href="/checkout"
+                onClick={closeDrawer}
+                className="mt-4 flex h-11 items-center justify-center rounded-btn bg-navy text-button text-ivory transition-opacity hover:opacity-90"
+              >
+                Checkout
+              </Link>
+            )}
             <Link
               href="/cart"
               onClick={closeDrawer}

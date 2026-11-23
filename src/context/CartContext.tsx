@@ -12,6 +12,7 @@ import {
 import { feedItemId, trackAddToCart, trackRemoveFromCart } from "@/lib/tracking";
 import type { RestoreLine } from "@/lib/cartRecovery";
 import { CART_KEY, loadCart } from "@/lib/storedState";
+import { cartKind, linesFor, type CartKind, type CheckoutScope } from "@/lib/preorder";
 import type { ProductVariant } from "@/lib/types";
 
 // Only the fields addItem actually reads — lets callers that don't have a
@@ -30,6 +31,9 @@ export interface CartAddableProduct {
   images?: { url: string }[];
   // Its category, for the events' item_category (a wishlist snapshot has none).
   category?: { name: string } | null;
+  // A pre-order piece (cash on delivery only, kept apart from ready-to-ship items) and the date the customer was told, as the API gave them.
+  preorder?: boolean;
+  preorder_expected_date?: string | null;
 }
 
 export interface CartItem {
@@ -50,6 +54,10 @@ export interface CartItem {
   category?: string | null;
   quantity: number;
   stock: number;
+  // A pre-order line: cash on delivery only, never checked out with ready-to-ship items. The date is what the customer was told ("expected around").
+  // Carts saved before pre-orders existed have neither.
+  preorder?: boolean;
+  preorderDate?: string | null;
 }
 
 // The most a line can hold: its stock, or a generous ceiling when the stock figure is unknown.
@@ -72,6 +80,17 @@ interface CartContextValue {
   clearCart: () => void;
   // Puts a saved cart back (from a reminder's link). Not an add to cart, so it fires no add-to-cart event.
   restoreItems: (lines: RestoreLine[]) => void;
+  // What the cart holds: nothing, ready-to-ship items, pre-orders, or both (which are checked out one after the other).
+  cartKind: CartKind;
+  // For a mixed cart, which kind is being checked out now ("all" = not chosen yet). Ignored when the cart is not mixed.
+  checkoutScope: CheckoutScope;
+  setCheckoutScope: (scope: CheckoutScope) => void;
+  // The lines of the checkout in front of the visitor (a mixed cart: the kind chosen, nothing until one is), and their count and subtotal.
+  checkoutItems: CartItem[];
+  checkoutCount: number;
+  checkoutSubtotal: number;
+  // The order was placed: takes out the lines that were ordered (the other kind stays in the cart).
+  completeCheckout: () => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -84,6 +103,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [scope, setScope] = useState<CheckoutScope>("all");
 
   useEffect(() => {
     // What is in storage is checked line by line before it is used: a cart saved by the old site, by an older version
@@ -139,6 +159,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             ...(product.category?.name ? { category: product.category.name } : {}),
             quantity,
             stock: product.stock_quantity,
+            ...(product.preorder ? { preorder: true, preorderDate: product.preorder_expected_date ?? null } : {}),
           },
         ];
       });
@@ -212,9 +233,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items],
   );
 
+  const kind = useMemo(() => cartKind(items), [items]);
+  // A mixed cart is checked out one kind at a time: nothing until the visitor has chosen which.
+  const checkoutItems = useMemo(() => (kind === "mixed" ? (scope === "all" ? [] : linesFor(items, scope)) : items), [items, kind, scope]);
+  const checkoutCount = useMemo(() => checkoutItems.reduce((sum, item) => sum + item.quantity, 0), [checkoutItems]);
+  const checkoutSubtotal = useMemo(() => checkoutItems.reduce((sum, item) => sum + item.price * item.quantity, 0), [checkoutItems]);
+
+  const completeCheckout = useCallback(() => {
+    setItems((prev) => {
+      const ordered = new Set((cartKind(prev) === "mixed" && scope !== "all" ? linesFor(prev, scope) : prev).map((item) => item.key));
+
+      return prev.filter((item) => !ordered.has(item.key));
+    });
+    setScope("all");
+  }, [scope]);
+
   const value = useMemo(
     () => ({
       items,
+      cartKind: kind,
+      checkoutScope: scope,
+      setCheckoutScope: setScope,
+      checkoutItems,
+      checkoutCount,
+      checkoutSubtotal,
+      completeCheckout,
       ready: hydrated,
       itemCount,
       subtotal,
@@ -229,6 +272,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }),
     [
       items,
+      kind,
+      scope,
+      checkoutItems,
+      checkoutCount,
+      checkoutSubtotal,
+      completeCheckout,
       hydrated,
       itemCount,
       subtotal,

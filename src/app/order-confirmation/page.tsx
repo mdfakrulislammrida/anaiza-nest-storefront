@@ -1,5 +1,6 @@
 "use client";
 
+import OrderPreorderNote from "@/components/OrderPreorderNote";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatPrice } from "@/lib/format";
@@ -106,6 +107,7 @@ export default function OrderConfirmationPage() {
         Status: <span className="font-medium text-charcoal">{orderStatusLabel(order.status)}</span>
       </p>
       {orderStatusNote(order.status) && <p className="mt-2 text-body text-stone">{orderStatusNote(order.status)}</p>}
+      <OrderPreorderNote order={order} />
       {order.payment_status && order.payment_status !== "cod" && (
         <div className="mt-6">
           <PaymentStateNotice status={order.payment_status} />

@@ -122,7 +122,7 @@ describe("the primary category is what the breadcrumb, the structured data and t
   it("sends the primary category to the data layer (item_category) from a product and from the cart", () => {
     const tracking = source("./tracking.ts");
 
-    assert.match(tracking, /product\.effective_price \?\? product\.price \?\? 0, quantity, product\.category\?\.name\)/);
+    assert.match(tracking, /product\.effective_price \?\? product\.price \?\? 0, quantity, product\.category\?\.name, product\.is_preorder === true\)/);
     assert.match(source("../context/CartContext.tsx"), /\.\.\.\(product\.category\?\.name \? \{ category: product\.category\.name \} : \{\}\)/);
     assert.doesNotMatch(tracking, /categories/);
   });

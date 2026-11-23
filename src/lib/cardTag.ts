@@ -1,7 +1,7 @@
 // The one small tag a product card carries on its photo, and the other words a card says about stock.
 // No imports on purpose, so the node tests can load it.
 
-export type CardTagKind = "sold-out" | "sale" | "label" | "new";
+export type CardTagKind = "sold-out" | "sale" | "label" | "new" | "preorder";
 
 export interface CardTag {
   kind: CardTagKind;
@@ -25,7 +25,11 @@ export function cardTag(product: {
   stock_quantity: number;
   is_new: boolean;
   labels?: { name: string }[];
+  // A pre-order that can still be pre-ordered says "Pre-order" (first of all: it is what the card is for); one whose pre-orders have ended is sold out.
+  is_preorder?: boolean | null;
+  preorder_remaining?: number | null;
 }, onSale: boolean): CardTag | null {
+  if (product.is_preorder === true) return product.preorder_remaining === 0 ? { kind: "sold-out", text: "Sold out" } : { kind: "preorder", text: "Pre-order" };
   if (isSoldOut(product.stock_quantity)) return { kind: "sold-out", text: "Sold out" };
   if (onSale) return { kind: "sale", text: "Special price" };
 

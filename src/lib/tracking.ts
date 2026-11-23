@@ -208,11 +208,11 @@ function lineItemId(line: { sku?: string | null }, productId: number): string {
 }
 
 /** One item as GA4 and the server container read it: item_id (the SKU), item_name, price, quantity, and item_category when known. */
-function lineItem(id: string, name: string, price: number, quantity: number, category?: string | null) {
-  return { item_id: id, item_name: name, price, quantity, ...(category ? { item_category: category } : {}) };
+function lineItem(id: string, name: string, price: number, quantity: number, category?: string | null, preorder = false) {
+  return { item_id: id, item_name: name, price, quantity, ...(category ? { item_category: category } : {}), ...(preorder ? { preorder: true } : {}) };
 }
 
-type TrackedProduct = { sku?: string | null; id: number; name: string; effective_price?: number; price?: number; category?: { name: string } | null; variants?: { sku?: string | null }[] };
+type TrackedProduct = { sku?: string | null; is_preorder?: boolean; id: number; name: string; effective_price?: number; price?: number; category?: { name: string } | null; variants?: { sku?: string | null }[] };
 
 // What the product page has selected when it opens: the first variant, as the page itself does.
 function pageVariant(product: TrackedProduct) {
@@ -220,10 +220,10 @@ function pageVariant(product: TrackedProduct) {
 }
 
 function ga4Item(product: TrackedProduct, quantity = 1, variant: { sku?: string | null } | null = pageVariant(product)) {
-  return lineItem(feedItemId(product, variant), product.name, product.effective_price ?? product.price ?? 0, quantity, product.category?.name);
+  return lineItem(feedItemId(product, variant), product.name, product.effective_price ?? product.price ?? 0, quantity, product.category?.name, product.is_preorder === true);
 }
 
-const cartLineItem = (item: CartItem) => lineItem(lineItemId(item, item.productId), item.name, item.price, item.quantity, item.category);
+const cartLineItem = (item: CartItem) => lineItem(lineItemId(item, item.productId), item.name, item.price, item.quantity, item.category, item.preorder === true);
 
 export function trackViewItem(product: Product) {
   const eventId = pushDataLayer({
@@ -535,7 +535,7 @@ export async function trackPurchase(order: Order): Promise<void> {
   // Direct mode only: Meta's fuller advanced matching for the pixel itself (name, city, region too), never put in the data layer.
   const pixelMatching = marketingAllowedNow() && !gtmOwnsBrowserTags() ? await buildUserData(order.customer).catch(() => null) : null;
 
-  const ga4Items = order.items.map((item) => lineItem(lineItemId(item, item.product_id), item.product_name, item.price, item.quantity, item.category));
+  const ga4Items = order.items.map((item) => lineItem(lineItemId(item, item.product_id), item.product_name, item.price, item.quantity, item.category, order.is_preorder === true));
   const value = purchaseValue(order);
 
   // Must match the event_id the backend sends for this order's server-side

@@ -107,12 +107,19 @@ export default function HomeClient({
             );
           case "new_arrivals":
             return (
-              <ProductSection
-                key={section.id}
-                title={section.custom_title || "New arrivals"}
-                subtitle={section.custom_subtitle || "Recently added to the collection."}
-                products={catalog.newArrivals}
-              />
+              <Fragment key={section.id}>
+                <ProductSection
+                  title={section.custom_title || "New arrivals"}
+                  subtitle={section.custom_subtitle || "Recently added to the collection."}
+                  products={catalog.newArrivals}
+                />
+                {/* Pieces that have not arrived yet, ordered now and paid in cash when they do. Not there at all when there are none. */}
+                <ProductSection
+                  title="Pre-orders"
+                  subtitle="Not here yet, and yours to reserve: pay cash on delivery when it arrives."
+                  products={catalog.preorders ?? []}
+                />
+              </Fragment>
             );
           case "newsletter":
             return (

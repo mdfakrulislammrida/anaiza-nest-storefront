@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import CartLineItem from "@/components/CartLineItem";
+import MixedCartNotice from "@/components/MixedCartNotice";
 import FreeDeliveryProgress from "@/components/FreeDeliveryProgress";
 import CartRecoveryRestore from "@/components/CartRecoveryRestore";
 import EmptyState from "@/components/EmptyState";
@@ -13,7 +14,7 @@ import { CTA } from "@/lib/brand";
 import { trackViewCart } from "@/lib/tracking";
 
 export default function CartPage() {
-  const { items, subtotal, ready } = useCart();
+  const { items, subtotal, ready, cartKind } = useCart();
 
   // GA4's view_cart: once per visit to this page, when the saved cart has been read and has something in it.
   const cartViewed = useRef(false);
@@ -83,12 +84,18 @@ export default function CartPage() {
             </div>
 
             <FreeDeliveryProgress subtotal={subtotal} className="mt-4" />
-            <Link
-              href="/checkout"
-              className="mt-6 flex h-11 items-center justify-center rounded-btn bg-burgundy text-button text-ivory transition-opacity hover:opacity-90"
-            >
-              Proceed to checkout
-            </Link>
+            {cartKind === "mixed" ? (
+              <div className="mt-6">
+                <MixedCartNotice />
+              </div>
+            ) : (
+              <Link
+                href="/checkout"
+                className="mt-6 flex h-11 items-center justify-center rounded-btn bg-burgundy text-button text-ivory transition-opacity hover:opacity-90"
+              >
+                {cartKind === "preorder" ? "Proceed to pre-order checkout" : "Proceed to checkout"}
+              </Link>
+            )}
             <Link
               href="/shop"
               className="mt-2 flex h-11 items-center justify-center rounded-btn border border-stone/80 text-button text-charcoal hover:bg-linen"

@@ -110,6 +110,8 @@ export interface ProductVariant {
   effective_price: number;
   discount_percent: number | null;
   stock_quantity: number;
+  // This option can only be pre-ordered (the product is a pre-order and this option has no stock). Absent on an older API.
+  is_preorder?: boolean;
   sku: string;
   image: Pick<ProductImage, "id" | "url" | "url_400" | "url_800" | "width" | "height" | "alt_text"> | null;
 }
@@ -169,6 +171,12 @@ export interface Product {
   is_new: boolean;
   is_featured: boolean;
   is_active: boolean;
+  // Pre-order: on while the product has no stock and the shop takes orders for it before it arrives (cash on delivery). The date is "expected around"
+  // (a guess, not a promise); remaining is how many more can be pre-ordered (null = no limit). All absent on an older API.
+  is_preorder?: boolean;
+  preorder_expected_date?: string | null;
+  preorder_note?: string | null;
+  preorder_remaining?: number | null;
   // The PRIMARY category: breadcrumb, structured data, the card, and item_category in the data layer. Never replaced by `categories`.
   category: CategorySummary;
   // Every category the product is listed in, primary first (absent on an older API: then the product is in `category` only). Category pages and counts come
@@ -214,6 +222,8 @@ export interface ProductListParams {
   is_new?: boolean;
   is_featured?: boolean;
   on_sale?: boolean;
+  // Only the pre-order products.
+  preorder?: boolean;
   min_price?: number;
   max_price?: number;
   sort?: ProductSort;
@@ -320,6 +330,10 @@ export interface Order {
   // Absent on an older API.
   is_gift?: boolean;
   gift_message?: string | null;
+  // A pre-order: paid on delivery, with the date the customer was told when they ordered. Absent on an older API.
+  is_preorder?: boolean;
+  preorder_expected_date?: string | null;
+  preorder_note?: string | null;
   created_at: string;
   customer: OrderCustomer;
   items: OrderItem[];

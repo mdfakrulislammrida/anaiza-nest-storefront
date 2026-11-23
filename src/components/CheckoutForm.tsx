@@ -33,6 +33,8 @@ import {
 } from "@/lib/bangladesh-geography";
 import SearchableSelect from "./SearchableSelect";
 import WalletPaymentPanel from "./WalletPaymentPanel";
+import MixedCartNotice from "./MixedCartNotice";
+import { PREORDER_NOTE, expectedText } from "@/lib/preorder";
 import { marketingAllowed } from "@/lib/consent";
 import { isWalletMethod, normalizeBdNumber, walletFieldProblems, type WalletMethod } from "@/lib/payment";
 import { CTA } from "@/lib/brand";
@@ -89,7 +91,12 @@ export default function CheckoutForm({
   intro?: string | null;
 }) {
   const router = useRouter();
-  const { items, itemCount, subtotal, ready, clearCart, updateQuantity, removeItem } = useCart();
+  const cart = useCart();
+  const { ready, updateQuantity, removeItem } = cart;
+  // The lines of THIS checkout: the whole cart, or (when it holds pre-orders and ready-to-ship items) the kind the visitor chose.
+  const { checkoutItems: items, checkoutCount: itemCount, checkoutSubtotal: subtotal } = cart;
+  const hasPreorder = items.some((item) => item.preorder === true);
+  const preorderDate = hasPreorder ? items.reduce<string | null>((latest, item) => (item.preorder && item.preorderDate && (latest === null || item.preorderDate > latest) ? item.preorderDate : latest), null) : null;
   const { customer: signedIn } = useAuth();
   // The order summary shows a live estimate from the editable delivery settings;
   // the server always recomputes and charges the authoritative fee itself.
@@ -121,15 +128,16 @@ export default function CheckoutForm({
   }, []);
 
   // A wallet is offered only when the shop has published a number to pay to; cash on delivery unless switched off.
-  const paymentMethods = useMemo(
-    () =>
-      PAYMENT_METHODS.filter((method) =>
-        method.value === "cod"
-          ? paymentSettings?.cod_enabled !== false
-          : Boolean(paymentSettings?.[`${method.value}_number` as const]?.trim()),
-      ),
-    [paymentSettings],
-  );
+  const paymentMethods = useMemo(() => {
+    const open = PAYMENT_METHODS.filter((method) =>
+      method.value === "cod"
+        ? paymentSettings?.cod_enabled !== false
+        : Boolean(paymentSettings?.[`${method.value}_number` as const]?.trim()),
+    );
+
+    // A pre-order is cash on delivery only, whatever else the shop offers (the server refuses anything else too).
+    return hasPreorder ? open.filter((method) => method.value === "cod") : open;
+  }, [paymentSettings, hasPreorder]);
 
   // Where the parcel goes: nothing is chosen for the visitor, and no delivery charge is shown until the area is chosen. Inside
   // Dhaka city is Dhaka division and district and a city thana; Outside Dhaka city asks for the division, district and area
@@ -373,6 +381,18 @@ export default function CheckoutForm({
     );
   }
 
+  // Pre-orders and ready-to-ship items in one cart: say so, and offer one kind first (nothing is removed).
+  if (cart.cartKind === "mixed" && items.length === 0 && !orderPlaced) {
+    return (
+      <div className={`mx-auto max-w-3xl px-4 py-16 sm:px-6 ${ready ? "" : "min-h-screen"}`}>
+        <h1 className="font-serif text-charcoal text-h1">One kind at a time</h1>
+        <div className="mt-6">
+          <MixedCartNotice />
+        </div>
+      </div>
+    );
+  }
+
   if (items.length === 0 && !orderPlaced) {
     return (
       <div className={`mx-auto max-w-3xl px-4 py-24 text-center sm:px-6 ${ready ? "" : "min-h-screen"}`}>
@@ -509,7 +529,7 @@ export default function CheckoutForm({
       endSession();
       clearCouponCode();
       clearRecoveryToken();
-      clearCart();
+      cart.completeCheckout();
       router.push("/order-confirmation");
     } catch (error) {
       if (error instanceof ApiError && error.errors) {
@@ -921,8 +941,18 @@ export default function CheckoutForm({
       <fieldset className="space-y-4">
         <legend className="font-serif text-h2 text-charcoal">Payment method</legend>
         <p className="text-body text-stone">
-          {paymentSettings?.cod_enabled === false ? "Pay with a mobile wallet." : "Pay with a mobile wallet, or choose cash on delivery."}
+          {hasPreorder
+            ? "Pre-orders are paid in cash on delivery, when they arrive. No advance is needed."
+            : paymentSettings?.cod_enabled === false
+              ? "Pay with a mobile wallet."
+              : "Pay with a mobile wallet, or choose cash on delivery."}
         </p>
+        {hasPreorder && (
+          <div className="rounded-btn border border-navy bg-linen/60 p-3 text-body text-charcoal">
+            <p className="font-medium">This is a pre-order{expectedText(preorderDate) ? ` · ${expectedText(preorderDate)}` : ""}</p>
+            <p className="mt-1 text-caption text-charcoal/80">{PREORDER_NOTE}</p>
+          </div>
+        )}
         <div className="grid gap-2 sm:grid-cols-2">
           {paymentMethods.map((method) => (
             <label
@@ -998,6 +1028,7 @@ export default function CheckoutForm({
               <span className="min-w-0 flex-1">
                 {item.name}
                 {item.variantLabel ? ` (${item.variantLabel})` : ""} &times; {item.quantity}
+                {item.preorder && <span className="block text-caption font-medium text-navy">Pre-order{expectedText(item.preorderDate, "short") ? ` · ${expectedText(item.preorderDate, "short")}` : ""}</span>}
               </span>
               <span className="whitespace-nowrap font-medium text-charcoal">{formatPrice(item.price * item.quantity)}</span>
             </div>

@@ -7,6 +7,7 @@ import type { Product } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
 import { priceView } from "@/lib/pricing";
 import { cardTag, isLowStock, isSoldOut } from "@/lib/cardTag";
+import { expectedText, leftText, saleKind } from "@/lib/preorder";
 import RatingSummary from "@/components/RatingSummary";
 
 // The one tag on the photo, top left. Palette colours only: a real sale is ivory with a burgundy outline, a sold-out piece,
@@ -14,6 +15,7 @@ import RatingSummary from "@/components/RatingSummary";
 const TAG_CLASS: Record<string, string> = {
   sale: "border border-burgundy bg-ivory text-burgundy",
   "sold-out": "bg-linen text-navy",
+  preorder: "border border-navy bg-ivory text-navy",
   label: "bg-linen text-navy",
   new: "bg-linen text-navy",
 };
@@ -39,7 +41,12 @@ export default function ProductCard({
   const image = product.images?.[0] ?? null;
   // From the regular and the sale price alone: a sale price of 0 (or one not below the price) is no sale.
   const price = priceView(product.price, product.sale_price);
-  const soldOut = isSoldOut(product.stock_quantity);
+  // A pre-order is not "sold out" although its stock is 0: it is ordered on the product page (options, date, cash on delivery), so its card links there.
+  const kind = saleKind(product);
+  const preorder = kind === "preorder";
+  const soldOut = kind === "preorder-full" || (kind !== "preorder" && isSoldOut(product.stock_quantity));
+  const expected = preorder ? expectedText(product.preorder_expected_date, "short") : null;
+  const left = preorder ? leftText(product.preorder_remaining) : null;
   const tag = cardTag(product, price.onSale);
   const wishlisted = isWishlisted(product.id);
   const dark = theme === "dark";
@@ -119,12 +126,23 @@ export default function ProductCard({
               )}
               {!priceReady && <span data-live-skeleton aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-20 -translate-y-1/2 bg-linen motion-safe:animate-pulse" />}
             </p>
-            {isLowStock(product.stock_quantity) && priceReady && (
+            {preorder && priceReady && expected && <p className={`text-caption ${dark ? "text-ivory/70" : "text-stone"}`}>{expected}</p>}
+            {preorder && priceReady && left && <p className={`text-caption ${dark ? "text-ivory/70" : "text-stone"}`}>{left}</p>}
+            {!preorder && isLowStock(product.stock_quantity) && priceReady && (
               <p className={`text-caption ${dark ? "text-ivory/70" : "text-stone"}`}>Only a few left</p>
             )}
           </div>
 
-          {cta === "cart" && (
+          {cta === "cart" && preorder && (
+            // Instead of the cart button: a link to the product page, where it is pre-ordered.
+            <a
+              href={`/product/${product.slug}`}
+              className={`flex h-11 shrink-0 items-center justify-center rounded-btn px-3 text-button transition-colors ${dark ? "border border-ivory/40 text-ivory hover:border-champagne" : "border border-navy text-navy hover:bg-linen"}`}
+            >
+              Pre-order
+            </a>
+          )}
+          {cta === "cart" && !preorder && (
             <button
               type="button"
               onClick={() => addItem(product, null, 1)}
@@ -146,7 +164,7 @@ export default function ProductCard({
             href={`/product/${product.slug}`}
             className="mt-3 flex h-11 items-center justify-center rounded-btn bg-navy px-4 text-button text-ivory transition-opacity hover:opacity-90"
           >
-            Order now
+            {preorder ? "Pre-order now" : "Order now"}
           </a>
         )}
       </div>

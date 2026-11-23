@@ -1,5 +1,6 @@
 import type { Article, CategoryDetail, DayRange, Faq, Page, Product, ProductSpec, ReviewsPage, SiteSetting, StorePolicy } from "./types";
 import { SITE_URL } from "./config";
+import { availabilityStarts, saleKindFor, type SaleKind } from "./preorder";
 import { BD_DIVISIONS } from "./bangladesh-geography";
 
 export function absoluteUrl(path: string): string {
@@ -68,8 +69,22 @@ export function siteJsonLd(siteSettings: SiteSetting | null) {
   };
 }
 
-function offerAvailability(stockQuantity: number): string {
-  return stockQuantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
+function offerAvailability(product: Parameters<typeof saleKindFor>[0], variant?: Parameters<typeof saleKindFor>[1]): string {
+  return offerAvailabilityFor(saleKindFor(product, variant));
+}
+
+// An offer's availability and, for a pre-order with a date still ahead, when it becomes available (availabilityStarts). Nothing is added otherwise.
+function availabilityFields(product: Product, variant?: Parameters<typeof saleKindFor>[1]) {
+  const availability = offerAvailability(product, variant);
+  const starts = saleKindFor(product, variant) === "preorder" ? availabilityStarts(product) : null;
+
+  return { availability, ...(starts ? { availabilityStarts: starts } : {}) };
+}
+
+function offerAvailabilityFor(kind: SaleKind): string {
+  if (kind === "preorder") return "https://schema.org/PreOrder";
+
+  return kind === "normal" ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
 }
 
 // First page of a listing, for category pages. Names, URLs and prices are the
@@ -96,7 +111,7 @@ export function itemListJsonLd(name: string, path: string, products: Product[]) 
             "@type": "Offer",
             priceCurrency: "BDT",
             price: product.effective_price,
-            availability: offerAvailability(product.stock_quantity),
+            ...availabilityFields(product),
           },
         },
       };
@@ -228,7 +243,7 @@ export function productJsonLd(product: Product, policy?: StorePolicy | null, rev
           url,
           priceCurrency: "BDT",
           price: variant.effective_price,
-          availability: offerAvailability(variant.stock_quantity),
+          ...availabilityFields(product, variant),
           ...policyFor(variant.effective_price),
         }))
       : {
@@ -236,7 +251,7 @@ export function productJsonLd(product: Product, policy?: StorePolicy | null, rev
           url,
           priceCurrency: "BDT",
           price: product.effective_price,
-          availability: offerAvailability(product.stock_quantity),
+          ...availabilityFields(product),
           ...policyFor(product.effective_price),
         };
 

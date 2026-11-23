@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { maxQuantityFor, useCart, type CartItem } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
+import { expectedText, leftText } from "@/lib/preorder";
 
 export default function CartLineItem({ item }: { item: CartItem }) {
   const { updateQuantity, removeItem } = useCart();
@@ -33,9 +34,14 @@ export default function CartLineItem({ item }: { item: CartItem }) {
               {item.name}
             </a>
             {item.variantLabel && <p className="text-caption text-stone">{item.variantLabel}</p>}
+            {item.preorder && (
+              <p className="mt-1 text-caption font-medium text-navy">
+                Pre-order{expectedText(item.preorderDate, "short") ? ` · ${expectedText(item.preorderDate, "short")}` : ""}
+              </p>
+            )}
             {atMax && item.stock > 0 && (
               <p className="mt-1 text-caption text-stone">
-                {item.stock === 1 ? "Only 1 available" : `Only ${item.stock} available`}
+                {item.preorder ? (leftText(item.stock) ?? `Only ${item.stock} left to pre-order`) : item.stock === 1 ? "Only 1 available" : `Only ${item.stock} available`}
               </p>
             )}
           </div>

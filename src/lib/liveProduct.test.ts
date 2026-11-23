@@ -162,7 +162,8 @@ describe("in the page: the live product is what is shown, tracked and added to t
   it("hides the price, the stock words and the SKU (keeping their room) while pending, and shows them as built without JavaScript", () => {
     const detail = source("../components/ProductDetail.tsx");
 
-    assert.equal((detail.match(/pending \? "invisible" : ""/g) ?? []).length, 4, "price, struck price, stock words and SKU");
+    // price, struck price, stock words and SKU, and (for a pre-order) the date, the limit and the note
+    assert.equal((detail.match(/pending \? "invisible" : ""/g) ?? []).length, 5);
     assert.match(detail, /\[data-live-pending\]\{visibility:visible!important\}/);
     assert.match(detail, /<noscript>/);
   });

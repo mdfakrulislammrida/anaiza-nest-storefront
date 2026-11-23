@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getAllArticles, getAllProducts, getCategories, getPages, getSitemapLandingPages } from "@/lib/api";
+import { getAllArticles, getAllProducts, getCategories, getPages, getProducts, getSitemapLandingPages } from "@/lib/api";
+import { saleKind } from "@/lib/preorder";
 import { SITE_URL } from "@/lib/config";
 import { pathOf } from "@/lib/slugs";
 
@@ -21,7 +22,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getSitemapLandingPages().catch(() => []),
   ]);
 
-  const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((path) => ({
+  // The pre-orders page is listed only while there is something to pre-order (an empty page is not worth a visitor or a crawler).
+  const hasPreorders = await getProducts({ preorder: true, per_page: 24 })
+    .then((result) => result.data.some((product) => saleKind(product) === "preorder"))
+    .catch(() => false);
+
+  const staticEntries: MetadataRoute.Sitemap = [...STATIC_ROUTES, ...(hasPreorders ? ["/pre-orders"] : [])].map((path) => ({
     url: new URL(path, SITE_URL).toString(),
     changeFrequency: path === "/" ? "daily" : "weekly",
     priority: path === "/" ? 1 : 0.6,

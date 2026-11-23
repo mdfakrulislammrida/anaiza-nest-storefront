@@ -6,6 +6,7 @@ import { useCart, type CartAddableProduct } from "@/context/CartContext";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
 import { formatPrice } from "@/lib/format";
 import { buyState, shownPrice } from "@/lib/liveProduct";
+import { saleKindFor } from "@/lib/preorder";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { CTA } from "@/lib/brand";
 import type { Product, ProductVariant } from "@/lib/types";
@@ -23,7 +24,7 @@ export default function AddToCartForm({
   pending?: boolean;
 }) {
   const router = useRouter();
-  const { addItem } = useCart();
+  const { addItem, setCheckoutScope } = useCart();
   const { siteSettings } = useSiteSettings();
   // The kit's "pay on delivery" CTA is only honest while cash on delivery is switched on.
   const codOn = siteSettings?.cod_enabled !== false;
@@ -50,8 +51,14 @@ export default function AddToCartForm({
   // one for it; otherwise it inherits the product's (see effective_stock on
   // ProductVariant in the API).
   const stockQuantity = selectedVariant?.stock_quantity ?? product.stock_quantity;
-  const { inStock, canBuy } = buyState(stockQuantity, pending);
-  const maxQuantity = Math.max(stockQuantity, 0);
+  // A pre-order is ordered at stock 0 (cash on delivery, at most what is left to pre-order); "full" means its pre-orders have ended.
+  const kind = saleKindFor(product, selectedVariant);
+  const preorder = kind === "preorder";
+  const remaining = product.preorder_remaining ?? null;
+  const base = buyState(stockQuantity, pending);
+  const inStock = preorder ? true : base.inStock;
+  const canBuy = preorder ? !pending : kind === "preorder-full" ? false : base.canBuy;
+  const maxQuantity = preorder ? (remaining !== null ? Math.max(remaining, 0) : 99) : Math.max(stockQuantity, 0);
   // Shown in the phone's sticky bar.
   // From the regular and the sale price alone (a sale price of 0 is no sale).
   const view = shownPrice(product, selectedVariant);
@@ -67,9 +74,11 @@ export default function AddToCartForm({
       // The price the page shows (and so the one the cart line and the add_to_cart event carry): the same rule, from the same product and variant.
       effective_price: unitPrice,
       price: regularPrice,
-      stock_quantity: stockQuantity,
+      // A pre-order line has no stock: what is left to pre-order (0 = no limit) stands in, so a cart line cannot go past it.
+      stock_quantity: preorder ? (remaining ?? 0) : stockQuantity,
       sku: product.sku,
       images: selectedVariant?.image ? [{ url: selectedVariant.image.url }] : product.images,
+      ...(preorder ? { preorder: true, preorder_expected_date: product.preorder_expected_date ?? null } : {}),
     };
   }
 
@@ -81,6 +90,8 @@ export default function AddToCartForm({
   function handleBuyNow() {
     if (!canBuy) return;
     addItem(cartAddableProduct(), selectedVariant, quantity);
+    // A pre-order is checked out by itself, even when ready-to-ship items are in the cart.
+    if (preorder) setCheckoutScope("preorder");
     router.push("/checkout");
   }
 
@@ -95,7 +106,7 @@ export default function AddToCartForm({
                 key={variant.id}
                 type="button"
                 onClick={() => onSelectVariant(variant)}
-                disabled={!pending && variant.stock_quantity <= 0}
+                disabled={!pending && saleKindFor(product, variant) === "sold-out"}
                 className={`rounded-btn border px-4 py-2 text-button transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   variant.id === selectedVariant?.id
                     ? "border-navy bg-navy text-ivory"
@@ -103,7 +114,7 @@ export default function AddToCartForm({
                 }`}
               >
                 {variant.name}: {variant.value}
-                {!pending && variant.stock_quantity <= 0 ? " (Sold out)" : ""}
+                {!pending && saleKindFor(product, variant) === "sold-out" ? " (Sold out)" : ""}
               </button>
             ))}
           </div>
@@ -135,22 +146,36 @@ export default function AddToCartForm({
             +
           </button>
         </div>
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          disabled={!canBuy}
-          className="h-[3.25rem] rounded-btn bg-navy px-4 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {inStock ? "Add to cart" : "Sold out"}
-        </button>
-        <button
-          type="button"
-          onClick={handleBuyNow}
-          disabled={!canBuy}
-          className="col-span-2 h-[3.25rem] rounded-btn bg-burgundy px-4 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {codOn ? CTA.order : "Order now"}
-        </button>
+        {preorder ? (
+          // In place of both: one button that adds the pre-order and goes to checkout (cash on delivery, by itself).
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={!canBuy || !codOn}
+            className="h-[3.25rem] rounded-btn bg-burgundy px-4 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Pre-order now
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={!canBuy}
+              className="h-[3.25rem] rounded-btn bg-navy px-4 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {kind === "preorder-full" ? "Pre-orders are full" : inStock ? "Add to cart" : "Sold out"}
+            </button>
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={!canBuy}
+              className="col-span-2 h-[3.25rem] rounded-btn bg-burgundy px-4 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {codOn ? CTA.order : "Order now"}
+            </button>
+          </>
+        )}
       </div>
 
       {/* A phone only, and only after the buttons above have scrolled up out of sight: the price and one Add to cart, 64 px
@@ -167,11 +192,11 @@ export default function AddToCartForm({
           </p>
           <button
             type="button"
-            onClick={handleAddToCart}
+            onClick={preorder ? handleBuyNow : handleAddToCart}
             disabled={!canBuy}
             className="h-11 shrink-0 rounded-btn bg-navy px-6 text-button text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {inStock ? "Add to cart" : "Sold out"}
+            {preorder ? "Pre-order now" : inStock ? "Add to cart" : "Sold out"}
           </button>
         </div>
       )}

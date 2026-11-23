@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import { resolveVariant, shownPrice } from "@/lib/liveProduct";
+import { PREORDER_NOTE, expectedText, leftText, saleKindFor } from "@/lib/preorder";
 import { stockWords } from "@/lib/cardTag";
 import ProductGallery from "@/components/ProductGallery";
 import AddToCartForm from "@/components/AddToCartForm";
@@ -62,6 +63,11 @@ export default function ProductDetail({
   // A sale price of 0, or one not below the price, is no sale: never ৳0, never "Save 100%".
   const view = shownPrice(product, selectedVariant);
   const stockQuantity = selectedVariant?.stock_quantity ?? product.stock_quantity;
+  // Pre-order: the date (expected around, never promised), what is left to pre-order, and the plain note. All from the product as the API gave it.
+  const kind = saleKindFor(product, selectedVariant);
+  const preorder = kind === "preorder";
+  const expected = preorder ? expectedText(product.preorder_expected_date) : null;
+  const left = preorder ? leftText(product.preorder_remaining) : null;
   // Both sections are hidden when empty.
   const boxContents = (product.box_contents ?? []).filter((line) => line.trim() !== "");
   const careInstructions = product.care_instructions?.trim() || null;
@@ -141,9 +147,25 @@ export default function ProductDetail({
             </p>
             {/* One quiet line about stock: three words, no badge. */}
             <p data-live-pending={pending ? "" : undefined} className={`mt-1 text-[0.9375rem] leading-6 text-stone ${pending ? "invisible" : ""}`}>
-              {stockWords(stockQuantity)}
+              {preorder ? "Pre-order" : kind === "preorder-full" ? "Pre-orders are full" : stockWords(stockQuantity)}
             </p>
           </div>
+
+          {/* The pre-order terms, in the same held-back group as the price (so a date that changed since the build is never seen and then replaced). */}
+          {(preorder || kind === "preorder-full") && (
+            <div className="order-[45] space-y-1 text-caption text-charcoal/80" aria-busy={pending || undefined}>
+              <div data-live-pending={pending ? "" : undefined} className={`space-y-1 ${pending ? "invisible" : ""}`}>
+                {expected && <p className="font-medium text-charcoal">{expected}</p>}
+                {left && <p>{left}</p>}
+                {kind === "preorder-full" ? (
+                  <p>Pre-orders for this piece have ended. Please look at our other pieces, or contact us.</p>
+                ) : (
+                  <p>{PREORDER_NOTE}</p>
+                )}
+                {preorder && product.preorder_note && <p>{product.preorder_note}</p>}
+              </div>
+            </div>
+          )}
 
           {/* How it arrives and how it is paid, from the delivery settings (the days are never written here). */}
           <ul className="order-50 space-y-2 text-caption text-stone">
@@ -160,7 +182,7 @@ export default function ProductDetail({
               <LineIcon>
                 <path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 12h.01M18 12h.01" />
               </LineIcon>
-              <span>{codOn ? "Pay with bKash, Nagad, Rocket or cash on delivery." : "Pay with bKash, Nagad or Rocket."}</span>
+              <span>{preorder ? "Pre-orders are paid in cash on delivery." : codOn ? "Pay with bKash, Nagad, Rocket or cash on delivery." : "Pay with bKash, Nagad or Rocket."}</span>
             </li>
           </ul>
 
