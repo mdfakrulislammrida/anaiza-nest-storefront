@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { getArticle } from "@/lib/api";
 import BlogDetail from "./BlogDetail";
-import type { Article } from "@/lib/types";
+import type { Article, Product } from "@/lib/types";
 
 // Seeded from the statically-built article content, so first render is
 // already correct -- no loading state. Silently refetches once on mount to
 // pick up a content edit since the build; a failed refetch keeps what's
 // rendered.
-export default function BlogDetailClient({ initialArticle }: { initialArticle: Article }) {
+export default function BlogDetailClient({ initialArticle, products }: { initialArticle: Article; products?: Record<string, Product> }) {
   const [article, setArticle] = useState(initialArticle);
 
   useEffect(() => {
@@ -28,5 +28,5 @@ export default function BlogDetailClient({ initialArticle }: { initialArticle: A
     };
   }, [initialArticle.slug]);
 
-  return <BlogDetail article={article} />;
+  return <BlogDetail article={article} products={products} />;
 }

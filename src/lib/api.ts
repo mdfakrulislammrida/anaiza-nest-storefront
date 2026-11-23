@@ -241,6 +241,26 @@ export async function getProductLive(slug: string): Promise<Product> {
   return withCheckedPrices(data);
 }
 
+// The active products an article links to, as they are at build time, by slug. One pass over the product list (it holds only active products), shared by every
+// article page of the build: a link to a product that is gone or switched off finds nothing here, and nothing is requested one by one (a failed request
+// for a product that no longer exists must not stop the build).
+let activeBySlug: Promise<Map<string, Product>> | null = null;
+
+export async function getArticleProducts(slugs: string[]): Promise<Record<string, Product>> {
+  if (slugs.length === 0) return {};
+
+  activeBySlug ??= getAllProducts().then((all) => new Map(all.map((product) => [product.slug, product] as const)));
+  const known = await activeBySlug;
+  const found: Record<string, Product> = {};
+
+  for (const slug of slugs) {
+    const product = known.get(slug);
+    if (product) found[slug] = product;
+  }
+
+  return found;
+}
+
 export async function getProductReviews(slug: string, page = 1): Promise<ReviewsPage> {
   return apiFetch<ReviewsPage>(`/products/${encodeURIComponent(slug)}/reviews?page=${page}`);
 }

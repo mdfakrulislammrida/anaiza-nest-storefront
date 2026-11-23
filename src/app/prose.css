@@ -150,6 +150,13 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
+/* A product card inside an article (src/lib/articleCardHtml.ts) is not running text: its links take the card's own look. */
+.an-prose .an-article-card a[href] {
+  text-decoration: none;
+}
+.an-prose .an-article-card a[href]:hover {
+  color: var(--navy);
+}
 .an-prose a[href]:focus-visible {
   outline: 2px solid var(--navy);
   outline-offset: 2px;

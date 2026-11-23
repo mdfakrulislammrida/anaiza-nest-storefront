@@ -14,3 +14,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).r
 export const ALLOW_INDEXING = process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true";
 
 export const CURRENCY_SYMBOL = "৳"; // Bangladeshi Taka sign
+
+// A small card for a product inside an article's text, after the paragraph that first mentions it ("Shop this article" at the end of the article
+// is always shown). Set to false to turn the inline cards off; nothing else changes.
+export const ARTICLE_INLINE_PRODUCT_CARDS = true;

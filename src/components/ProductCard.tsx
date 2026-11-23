@@ -21,9 +21,18 @@ const TAG_CLASS: Record<string, string> = {
 export default function ProductCard({
   product,
   theme = "light",
+  imageRatio = "4/5",
+  cta = "cart",
+  priceReady = true,
 }: {
   product: Product;
   theme?: "light" | "dark";
+  // The photo's shape: 4:5 on the shop's lists, square in an article's "Shop this article".
+  imageRatio?: "4/5" | "1/1";
+  // "cart": the cart button beside the price (the shop's lists). "order": an "Order now" link to the product page under it (an article).
+  cta?: "cart" | "order";
+  // False while the live price is on its way: the price keeps its room but is not shown (see docs/product-price-freshness.md).
+  priceReady?: boolean;
 }) {
   const { addItem } = useCart();
   const { isWishlisted, toggle } = useWishlist();
@@ -47,7 +56,7 @@ export default function ProductCard({
           correctly on a real browser navigation, not a client-side one. */}
       <a href={`/product/${product.slug}`} className="block" aria-hidden="true" tabIndex={-1}>
         {/* A photograph: 4:5, no corners, no shadow, whatever ratio was uploaded. */}
-        <div className={`relative aspect-[4/5] overflow-hidden ${dark ? "bg-ivory/10" : "bg-linen"}`}>
+        <div className={`relative overflow-hidden ${imageRatio === "1/1" ? "aspect-square" : "aspect-[4/5]"} ${dark ? "bg-ivory/10" : "bg-linen"}`}>
           {image ? (
             <ResponsiveImage
               image={image}
@@ -99,31 +108,47 @@ export default function ProductCard({
         {/* The price on the left, the cart button on the right: under the photograph, never over the name or the picture. */}
         <div className="mt-auto flex items-end justify-between gap-3 pt-2">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className={`text-card-price ${dark ? "text-ivory" : "text-navy"}`}>{formatPrice(price.current)}</span>
+            <p className="relative flex flex-wrap items-baseline gap-x-2" aria-busy={!priceReady || undefined}>
+              <span data-live-pending={priceReady ? undefined : ""} className={`text-card-price ${dark ? "text-ivory" : "text-navy"} ${priceReady ? "" : "invisible"}`}>
+                {formatPrice(price.current)}
+              </span>
               {price.old !== null && (
-                <span className={`text-caption line-through ${dark ? "text-ivory/70" : "text-stone"}`}>{formatPrice(price.old)}</span>
+                <span data-live-pending={priceReady ? undefined : ""} className={`text-caption line-through ${dark ? "text-ivory/70" : "text-stone"} ${priceReady ? "" : "invisible"}`}>
+                  {formatPrice(price.old)}
+                </span>
               )}
+              {!priceReady && <span data-live-skeleton aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-20 -translate-y-1/2 bg-linen motion-safe:animate-pulse" />}
             </p>
-            {isLowStock(product.stock_quantity) && (
+            {isLowStock(product.stock_quantity) && priceReady && (
               <p className={`text-caption ${dark ? "text-ivory/70" : "text-stone"}`}>Only a few left</p>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => addItem(product, null, 1)}
-            disabled={soldOut}
-            className={squareButton}
-            aria-label={soldOut ? "Sold out" : "Add to cart"}
-          >
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="h-4 w-4">
-              <circle cx="9" cy="21" r="1" />
-              <circle cx="20" cy="21" r="1" />
-              <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" />
-            </svg>
-          </button>
+          {cta === "cart" && (
+            <button
+              type="button"
+              onClick={() => addItem(product, null, 1)}
+              disabled={soldOut}
+              className={squareButton}
+              aria-label={soldOut ? "Sold out" : "Add to cart"}
+            >
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="h-4 w-4">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" />
+              </svg>
+            </button>
+          )}
         </div>
+        {cta === "order" && (
+          // A link to the product page, where the options and the live price are: no cart button here, so nothing is added at a price that may be old.
+          <a
+            href={`/product/${product.slug}`}
+            className="mt-3 flex h-11 items-center justify-center rounded-btn bg-navy px-4 text-button text-ivory transition-opacity hover:opacity-90"
+          >
+            Order now
+          </a>
+        )}
       </div>
     </div>
   );

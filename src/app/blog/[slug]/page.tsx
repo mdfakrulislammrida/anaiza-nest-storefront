@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ApiError, getAllArticles, getArticle } from "@/lib/api";
+import { ApiError, getAllArticles, getArticle, getArticleProducts } from "@/lib/api";
+import { articleProductSlugs } from "@/lib/articleSlugs";
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/jsonld";
 import BlogDetailClient from "@/components/BlogDetailClient";
 import { siteDefaultShareImage } from "@/lib/defaultShare";
@@ -56,6 +57,9 @@ export default async function BlogArticlePage({
     throw error;
   });
 
+  // The products the article links to, as they are now (at build): they become "Shop this article" and the cards in the text in the static page.
+  const products = await getArticleProducts(articleProductSlugs(article.content));
+
   const breadcrumbs = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Blog", path: "/blog" },
@@ -72,7 +76,7 @@ export default async function BlogArticlePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
       />
-      <BlogDetailClient initialArticle={article} />
+      <BlogDetailClient initialArticle={article} products={products} />
     </>
   );
 }
