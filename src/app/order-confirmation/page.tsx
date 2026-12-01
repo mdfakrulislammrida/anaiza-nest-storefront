@@ -1,6 +1,7 @@
 "use client";
 
 import OrderPreorderNote from "@/components/OrderPreorderNote";
+import GiftCardPreview from "@/components/GiftCardPreview";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatPrice } from "@/lib/format";
@@ -183,7 +184,12 @@ export default function OrderConfirmationPage() {
         <div className="mt-6 rounded-btn border border-linen p-6 text-body text-charcoal/70">
           <h2 className="font-serif text-charcoal text-h2">Your gift note</h2>
           {order.gift_message ? (
-            <p className="mt-2 whitespace-pre-line break-words text-charcoal">{order.gift_message}</p>
+            <>
+              <p className="mt-2">We print it on our card and put it in the gift box:</p>
+              <div className="mt-4">
+                <GiftCardPreview message={order.gift_message} label="Your gift note card" />
+              </div>
+            </>
           ) : (
             <p className="mt-2">This order is marked as a gift. You did not add a message.</p>
           )}

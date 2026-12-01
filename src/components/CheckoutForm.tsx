@@ -24,6 +24,7 @@ import { beginCheckoutDue, deliveryChargeFor, deliveryHintText, itemsLabel, tota
 import { areasFor, resolveDhakaCity } from "@/lib/dhakaCity";
 import { AREA_HELP, AREA_MAX_LENGTH, AREA_MISSING_MESSAGE, AREA_OTHER_MISSING_MESSAGE, OTHER_AREA, areaProblem, effectiveArea, filterDistricts, filterThanas } from "@/lib/locationSearch";
 import FreeDeliveryProgress from "@/components/FreeDeliveryProgress";
+import GiftCardPreview from "@/components/GiftCardPreview";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
 import {
@@ -933,6 +934,9 @@ export default function CheckoutForm({
                 {giftMessage.length}/200
               </p>
               {errorFor("gift_message")}
+              <div className="mt-3">
+                <GiftCardPreview message={giftMessage} />
+              </div>
             </div>
           )}
         </div>
