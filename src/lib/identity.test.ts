@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { contactMethod } from "./contactLinks.ts";
-import { EXTERNAL_ID_COOKIE, EXTERNAL_ID_MAX_AGE_SECONDS, externalIdHash, externalIdSource, forgetExternalId, keepFbcFromClick, orderMatchData, readFbc, readFbp } from "./identity.ts";
+import { captureUtmParams } from "./attribution.ts";
+import { EXTERNAL_ID_COOKIE, EXTERNAL_ID_MAX_AGE_SECONDS, OPPREF_COOKIE, OPPREF_MAX_AGE_SECONDS, cleanRef, externalIdHash, externalIdSource, forgetExternalId, forgetOppref, keepFbcFromClick, keepOpprefFromSearch, orderMatchData, orderSourceUrl, readFbc, readFbp, readObref, readOppref } from "./identity.ts";
 import { announceIdentity, pushesSettled, trackPageView, trackViewItem } from "./tracking.ts";
 import type { Product } from "./types.ts";
 
@@ -258,6 +260,138 @@ describe("fbp, fbc and what an order carries", () => {
     jar.set("_fbc", FBC);
 
     assert.deepEqual(await orderMatchData(), {});
+  });
+});
+
+describe("OpenAI Ads: oppref, obref and the page an order comes from", () => {
+  it("sends the pixel's cookies with an order when marketing is allowed", async () => {
+    jar.set("__oppref", "opp-ABC_123");
+    jar.set("__obref", "ob-XYZ_789");
+
+    const data = await orderMatchData();
+
+    assert.equal(data.oppref, "opp-ABC_123");
+    assert.equal(data.obref, "ob-XYZ_789");
+  });
+
+  it("sends neither without marketing consent, whatever the cookies hold", async () => {
+    setUp({ consent: false });
+    jar.set("__oppref", "opp-ABC_123");
+    jar.set("__obref", "ob-XYZ_789");
+
+    assert.deepEqual(await orderMatchData(), {});
+  });
+
+  it("leaves them out when there are no cookies (an order is never held up by them)", async () => {
+    const data = await orderMatchData();
+
+    assert.equal("oppref" in data, false);
+    assert.equal("obref" in data, false);
+    assert.equal(readOppref(), null);
+    assert.equal(readObref(), null);
+  });
+
+  it("keeps the click from the landing address when the pixel has not run yet, for 30 days, only with consent", async () => {
+    keepOpprefFromSearch("?utm_source=chatgpt&oppref=LANDED-1");
+
+    assert.equal(jar.get(OPPREF_COOKIE), "LANDED-1");
+    assert.match(lines.at(-1) as string, new RegExp(`Max-Age=${OPPREF_MAX_AGE_SECONDS}`));
+    assert.equal(OPPREF_MAX_AGE_SECONDS, 30 * 24 * 60 * 60);
+    assert.equal(readOppref(), "LANDED-1");
+    assert.equal((await orderMatchData()).oppref, "LANDED-1");
+
+    setUp({ consent: false });
+    keepOpprefFromSearch("?oppref=LANDED-2");
+    assert.deepEqual(lines, []);
+    assert.equal(jar.size, 0);
+  });
+
+  it("is kept when the visitor allows marketing after landing (the same route that keeps the utm tags)", () => {
+    setUp({ consent: false });
+    captureUtmParams("?oppref=LATE-1");
+    assert.equal(jar.has(OPPREF_COOKIE), false);
+
+    marketing = true;
+    captureUtmParams("?oppref=LATE-1");
+    assert.equal(jar.get(OPPREF_COOKIE), "LATE-1");
+  });
+
+  it("prefers the pixel's cookie to the one kept here, and does not write a second copy of it", () => {
+    jar.set("__oppref", "from-pixel");
+    keepOpprefFromSearch("?oppref=from-url");
+    assert.equal(jar.has(OPPREF_COOKIE), false);
+    assert.equal(readOppref(), "from-pixel");
+
+    jar.delete("__oppref");
+    jar.set(OPPREF_COOKIE, "kept-here");
+    assert.equal(readOppref(), "kept-here");
+  });
+
+  it("ignores a value that is not usable: empty, too long, or only spaces and control characters", () => {
+    assert.equal(cleanRef("  ref-1 \n\t ", 512), "ref-1");
+    assert.equal(cleanRef("re\u0000f\u0007-2", 512), "ref-2");
+    assert.equal(cleanRef("", 512), null);
+    assert.equal(cleanRef(" \r\n ", 512), null);
+    assert.equal(cleanRef("a".repeat(513), 512), null);
+    assert.equal(cleanRef("a".repeat(512), 512), "a".repeat(512));
+    assert.equal(cleanRef("a".repeat(256), 255), null);
+    assert.equal(cleanRef(undefined, 512), null);
+    assert.equal(cleanRef(42, 512), null);
+
+    keepOpprefFromSearch(`?oppref=${"a".repeat(513)}`);
+    keepOpprefFromSearch("?oppref=%20%20");
+    keepOpprefFromSearch("?oppref=");
+    assert.equal(jar.has(OPPREF_COOKIE), false);
+
+    jar.set("__oppref", "a".repeat(513));
+    jar.set("__obref", "a".repeat(256));
+    assert.equal(readOppref(), null);
+    assert.equal(readObref(), null);
+  });
+
+  it("forgets the click kept here when marketing is refused", () => {
+    keepOpprefFromSearch("?oppref=LANDED-3");
+    assert.equal(jar.has(OPPREF_COOKIE), true);
+
+    forgetOppref();
+    assert.equal(jar.has(OPPREF_COOKIE), false);
+  });
+
+  it("sends the page address with an order, even without marketing consent (the server takes the click ids out then)", () => {
+    const page = (href: string) => ((win.window as { location: { href: string } }).location.href = href);
+
+    page("https://anaizanest.com/checkout?utm_source=chatgpt&oppref=ABC");
+    assert.equal(orderSourceUrl(), "https://anaizanest.com/checkout?utm_source=chatgpt&oppref=ABC");
+
+    setUp({ consent: false });
+    page("https://anaizanest.com/checkout");
+    assert.equal(orderSourceUrl(), "https://anaizanest.com/checkout");
+
+    page(`https://anaizanest.com/${"a".repeat(2048)}`);
+    assert.equal(orderSourceUrl(), null);
+  });
+
+  it("never throws when there is no page or cookie to read", async () => {
+    delete win.document;
+    delete win.window;
+
+    assert.equal(readOppref(), null);
+    assert.equal(readObref(), null);
+    assert.equal(orderSourceUrl(), null);
+    assert.doesNotThrow(() => keepOpprefFromSearch("?oppref=ABC"));
+    assert.doesNotThrow(() => forgetOppref());
+    assert.deepEqual(await orderMatchData(), {});
+  });
+
+  it("is wired into the checkout request and the consent change, and the console never gets the value", () => {
+    const form = readFileSync(new URL("../components/CheckoutForm.tsx", import.meta.url), "utf8");
+    const events = readFileSync(new URL("../components/TrackingEvents.tsx", import.meta.url), "utf8");
+    const identity = readFileSync(new URL("./identity.ts", import.meta.url), "utf8");
+
+    assert.match(form, /\.\.\.\(await orderMatchData\(\)\)/);
+    assert.match(form, /source_url: orderSourceUrl\(\) as string/);
+    assert.match(events, /forgetOppref\(\)/);
+    assert.doesNotMatch(identity, /console\./);
   });
 });
 

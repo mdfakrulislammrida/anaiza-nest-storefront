@@ -252,6 +252,10 @@ export interface CreateOrderPayload {
   fbp?: string;
   fbc?: string;
   external_id?: string;
+  // OpenAI Ads: the ad click and browser reference (only with marketing consent) and the page the order was placed from.
+  oppref?: string;
+  obref?: string;
+  source_url?: string;
   customer_name: string;
   customer_email?: string | null;
   customer_phone: string;

@@ -157,18 +157,103 @@ export function keepFbcFromClick(fbclid: string, now = Date.now()): void {
   if (FBC.test(value)) writeCookie(FBC_COOKIE, value, FBC_MAX_AGE_SECONDS);
 }
 
+// ---- the OpenAI Ads click
+//
+// OpenAI's pixel (it runs inside the GTM container, after the visitor allows marketing) keeps the ad click in the first-party cookie `__oppref` (30 days)
+// and a browser reference in `__obref` (365 days). The shop only passes them on with an order. As a fallback for a visitor who lands on `?oppref=...`
+// before the pixel has run, the click is also kept here, in `an_oppref` (30 days), and only while marketing is allowed. Nothing secret is kept: it is an
+// ad click reference, like fbclid.
+
+export const OPPREF_COOKIE = "an_oppref";
+export const OPPREF_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+export const OPPREF_MAX_LENGTH = 512;
+export const OBREF_MAX_LENGTH = 255;
+export const SOURCE_URL_MAX_LENGTH = 2048;
+
+/** A reference as text, or null: not a string, empty, or too long (nothing is cut short: half a reference is worth nothing). Control characters are removed and the ends trimmed. */
+export function cleanRef(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+
+  const text = value.replace(/[\u0000-\u001f\u007f]+/g, "").trim();
+
+  return text === "" || text.length > max ? null : text;
+}
+
+/** The oppref in a query string (`?oppref=...`), or null. */
+export function opprefFromSearch(search: string): string | null {
+  try {
+    return cleanRef(new URLSearchParams(search).get("oppref"), OPPREF_MAX_LENGTH);
+  } catch {
+    return null;
+  }
+}
+
+/** A visitor who landed on an OpenAI ad link: the click is kept for the order, only while marketing is allowed. A cookie the pixel already wrote is left to the pixel. */
+export function keepOpprefFromSearch(search: string): void {
+  try {
+    if (!marketingAllowed()) return;
+
+    const value = opprefFromSearch(search);
+    if (value !== null && readCookie("__oppref") === null) writeCookie(OPPREF_COOKIE, value, OPPREF_MAX_AGE_SECONDS);
+  } catch {
+    // Tracking never gets in the way of anything else.
+  }
+}
+
+/** The pixel's own cookie first, else the one kept here. Null when there is none, or it is unusable. */
+export function readOppref(): string | null {
+  try {
+    return cleanRef(readCookie("__oppref"), OPPREF_MAX_LENGTH) ?? cleanRef(readCookie(OPPREF_COOKIE), OPPREF_MAX_LENGTH);
+  } catch {
+    return null;
+  }
+}
+
+/** The pixel's browser reference, or null. */
+export function readObref(): string | null {
+  try {
+    return cleanRef(readCookie("__obref"), OBREF_MAX_LENGTH);
+  } catch {
+    return null;
+  }
+}
+
+/** Marketing has been refused (again): the click kept here is forgotten (the pixel's own cookies are the pixel's). */
+export function forgetOppref(): void {
+  if (typeof document === "undefined") return;
+  writeCookie(OPPREF_COOKIE, "", 0);
+}
+
 /**
- * What an order carries so the shop's server can match its Purchase to the same person as the browser's: fbp, fbc and the hashed external_id.
+ * The page the order is placed from, for the shop's server. It may go without marketing consent: the server takes any ad click id out of it
+ * when the visitor did not allow marketing. Null when there is no page, or it is too long to be an address worth keeping.
+ */
+export function orderSourceUrl(): string | null {
+  try {
+    const href = typeof window === "undefined" ? undefined : window.location?.href;
+
+    return typeof href === "string" && href.length <= SOURCE_URL_MAX_LENGTH ? cleanRef(href, SOURCE_URL_MAX_LENGTH) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What an order carries so the shop's server can match its Purchase to the same person as the browser's: fbp, fbc and the hashed external_id, and
+ * for OpenAI Ads the click (oppref) and browser reference (obref).
  * Nothing at all when marketing is not allowed; a missing piece is simply left out.
  */
-export async function orderMatchData(): Promise<{ fbp?: string; fbc?: string; external_id?: string }> {
+export async function orderMatchData(): Promise<{ fbp?: string; fbc?: string; external_id?: string; oppref?: string; obref?: string }> {
   if (!marketingAllowed()) return {};
 
   const [fbp, fbc, externalId] = [readFbp(), readFbc(), await externalIdHash()];
+  const [oppref, obref] = [readOppref(), readObref()];
 
   return {
     ...(fbp ? { fbp } : {}),
     ...(fbc ? { fbc } : {}),
     ...(externalId ? { external_id: externalId } : {}),
+    ...(oppref ? { oppref } : {}),
+    ...(obref ? { obref } : {}),
   };
 }

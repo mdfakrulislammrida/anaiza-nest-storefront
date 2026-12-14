@@ -1,5 +1,5 @@
 import { marketingAllowed } from "./consent.ts";
-import { keepFbcFromClick } from "./identity.ts";
+import { keepFbcFromClick, keepOpprefFromSearch } from "./identity.ts";
 
 const STORAGE_KEY = "anaiza-utm-attribution";
 const EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -41,6 +41,7 @@ export function captureUtmParams(search: string): void {
   if (!marketingAllowed()) return;
 
   captureClickIds(search);
+  keepOpprefFromSearch(search);
 
   const params = new URLSearchParams(search);
   const values: UtmValues = {};

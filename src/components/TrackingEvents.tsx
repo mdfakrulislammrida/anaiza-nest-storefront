@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { marketingAllowed } from "@/lib/consent";
 import { contactMethod } from "@/lib/contactLinks";
-import { forgetExternalId } from "@/lib/identity";
+import { forgetExternalId, forgetOppref } from "@/lib/identity";
 import { announceIdentity, trackLead } from "@/lib/tracking";
 
 // Two small listeners for the whole app, so no single link or button has to remember to report anything:
@@ -20,7 +20,10 @@ export default function TrackingEvents() {
 
     const onConsent = () => {
       if (marketingAllowed()) announceIdentity();
-      else forgetExternalId();
+      else {
+        forgetExternalId();
+        forgetOppref();
+      }
     };
 
     document.addEventListener("click", onClick, true);
