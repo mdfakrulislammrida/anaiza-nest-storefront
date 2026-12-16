@@ -14,6 +14,12 @@ import OccasionsSection from "./OccasionsSection";
 import WhyUsSection from "./WhyUsSection";
 import GiftByBudget from "./GiftByBudget";
 import ProofLine from "./ProofLine";
+import RitualsSection from "./home/RitualsSection";
+import UnboxingSection from "./home/UnboxingSection";
+import ShopTableSection from "./home/ShopTableSection";
+import GiftFinderBand from "./home/GiftFinderBand";
+import CorporateBand from "./home/CorporateBand";
+import ReviewsSection from "./home/ReviewsSection";
 
 // Seeded directly from the statically-built catalog/section order, so first
 // render already shows real content -- no loading state. On mount we
@@ -149,6 +155,19 @@ export default function HomeClient({
             return (
               <CustomHtmlSection key={section.id} title={section.custom_title} html={section.custom_html} />
             );
+          // The newer sections: everything they show is in `settings`, and each renders nothing when it has nothing to show.
+          case "rituals":
+            return <RitualsSection key={section.id} sectionId={section.id} settings={section.settings} />;
+          case "unboxing":
+            return <UnboxingSection key={section.id} sectionId={section.id} settings={section.settings} />;
+          case "shop_table":
+            return <ShopTableSection key={section.id} sectionId={section.id} settings={section.settings} />;
+          case "gift_finder":
+            return <GiftFinderBand key={section.id} sectionId={section.id} settings={section.settings} />;
+          case "corporate":
+            return <CorporateBand key={section.id} sectionId={section.id} settings={section.settings} />;
+          case "testimonials":
+            return <ReviewsSection key={section.id} sectionId={section.id} settings={section.settings} />;
           default:
             // Forward-compatible: a type this build doesn't know about yet
             // is skipped rather than crashing the homepage.

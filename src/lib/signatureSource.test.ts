@@ -41,7 +41,8 @@ describe("signature visuals in the source", () => {
   it("allows a gradient only as a marked text scrim, plus the read-more fade", () => {
     // Hero.tsx: the one 120 px fade at the edge of the hero's text panel when a picture is set (deepink at the panel's own
     // opacity to nothing; see docs/signature-checks.md).
-    const scrimFiles = ["components/Hero.tsx", "components/HeroSlider.tsx", "components/landing/LandingBlocks.tsx"];
+    // RitualsSection: the dark band under a ritual card's title and line, so the words read on any photograph.
+    const scrimFiles = ["components/Hero.tsx", "components/HeroSlider.tsx", "components/home/RitualsSection.tsx", "components/landing/LandingBlocks.tsx"];
     assert.deepEqual(filesWith(/\bbg-gradient-/), scrimFiles);
     for (const name of scrimFiles) {
       const text = files.find((file) => file.name === name)?.text ?? "";
@@ -66,9 +67,13 @@ describe("signature visuals in the source", () => {
     assert.match(mentions[0], /omit=/);
   });
 
-  it("writes one radius, 2px: no pill, circle or arbitrary radius (the seal is the one round thing, and the product gallery's photo dots, round by the owner's choice)", () => {
+  it("writes one radius, 2px: no pill, circle or arbitrary radius (the seal is the one round thing, and the product gallery's photo dots and the Shop the table dots, round by the owner's choice)", () => {
+    // ShopTableSection: the product dots on the table photograph (44 px buttons and their centre), marked data-round.
     // ProductGallery: the small round dots and their pill over the foot of a photograph on a phone (marked data-round, which the page probe also reads).
-    assert.deepEqual(filesWith(/\brounded-(full|sm|md|lg|xl|2xl|3xl)\b/).filter((name) => name !== "components/Seal.tsx" && name !== "components/ProductGallery.tsx"), []);
+    assert.deepEqual(filesWith(/\brounded-(full|sm|md|lg|xl|2xl|3xl)\b/).filter((name) => name !== "components/Seal.tsx" && name !== "components/ProductGallery.tsx" && name !== "components/home/ShopTableSection.tsx"), []);
+    const table = files.find((file) => file.name === "components/home/ShopTableSection.tsx")?.text ?? "";
+    const dots = table.split("\n").filter((line) => /\brounded-(full|sm|md|lg|xl|2xl|3xl)\b/.test(line));
+    assert.ok(dots.length > 0 && dots.every((line) => line.includes("data-round")), "only the table dots are round in Shop the table");
     const gallery = files.find((file) => file.name === "components/ProductGallery.tsx")?.text ?? "";
     const round = gallery.split("\n").filter((line) => /\brounded-(full|sm|md|lg|xl|2xl|3xl)\b/.test(line));
     assert.ok(round.length > 0 && round.every((line) => line.includes("data-round") || /h-2 rounded-full/.test(line)), "only the dots and their pill are round in the gallery");

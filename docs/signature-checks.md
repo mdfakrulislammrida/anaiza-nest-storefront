@@ -33,7 +33,7 @@ What it checks, per page:
 | Seal | at most one, and never on a product photograph (the empty states carry it; the product page has none) |
 | Burgundy | once: fills plus italic lines together |
 | Shadow | only the product-photo shadow (`shadow-warm`), which is now only on a landing page's product photograph: none on a product card or the product gallery |
-| Radius | 2px on everything; a photograph has none. The seal is the one round thing, apart from the product gallery's photo dots on a phone (round by the owner's choice, marked `data-round`). Tailwind's named radius steps are all set to 2px in `globals.css` |
+| Radius | 2px on everything; a photograph has none. The seal is the one round thing, apart from the product gallery's photo dots on a phone and the Shop the table product dots on the homepage (round by the owner's choice, marked `data-round`). Tailwind's named radius steps are all set to 2px in `globals.css` |
 | Gradient | only an element marked `data-scrim` (a text scrim over a photo; see the list below) |
 | Fixed items | none overlapping (a dialog covers the page by design) |
 | Fixed bars at the bottom | the order bar and the cookie banner together take at most 38% of the screen height, or 320 px if that is more (the bars are as tall on a short phone as on a tall one) |
@@ -50,6 +50,7 @@ Every gradient is a flat colour fading to nothing, over a photograph, and carrie
 | Where | What |
 | --- | --- |
 | `HeroSlider.tsx` | the slide text scrim |
+| `home/RitualsSection.tsx` | the dark band under a ritual card's title and line |
 | `landing/LandingBlocks.tsx` | the landing hero scrim |
 | `Hero.tsx` | the edge of the home hero's text panel when a picture is set: deepink `#141F30` at the panel's own 90% to nothing, 120 px wide, wide screens only. It sits outside the panel, so no text is on it; the text is on the flat panel (4.5:1 or better over the brightest photograph, measured in `homepagePictures.test.ts`). It does dim the part of the photograph that is under it, so the admin's note says to keep the subject on the right. |
 | `app/prose.css` | the "Read more" fade on a long summary |

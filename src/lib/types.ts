@@ -417,7 +417,14 @@ export type HomepageSectionType =
   | "newsletter"
   | "occasions"
   | "why_us"
-  | "custom_html";
+  | "custom_html"
+  // The newer sections (their content is in `settings`).
+  | "rituals"
+  | "unboxing"
+  | "shop_table"
+  | "gift_finder"
+  | "corporate"
+  | "testimonials";
 
 // Shop by occasion: the API sends only tiles that are switched on and have somewhere to go.
 export interface OccasionTile {
@@ -449,6 +456,8 @@ export interface HomepageSection {
   // Shop by occasion (occasions) and Why Anaiza Nest (why_us) only.
   tiles?: OccasionTile[] | null;
   reasons?: WhyUsReason[] | null;
+  // The newer sections only: their wording, pictures, cards, dots or reviews. Read through src/lib/homeSections.ts, which checks every field.
+  settings?: unknown;
 }
 
 export interface Faq {
