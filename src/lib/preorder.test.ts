@@ -173,7 +173,7 @@ describe("the words", () => {
 
   it("says nothing about the shop's history or its former owners", () => {
     for (const path of ["./preorder.ts", "../components/MixedCartNotice.tsx", "../components/OrderPreorderNote.tsx", "../app/pre-orders/page.tsx"]) {
-      assert.doesNotMatch(source(path), /since 2003|Fast[- ]?Signs/i, path);
+      assert.doesNotMatch(source(path), /since\s+20(?:03)|\bfast[\s-]?signs/i, path);
     }
   });
 });

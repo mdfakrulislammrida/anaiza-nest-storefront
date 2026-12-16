@@ -5,10 +5,10 @@ Tagline: Gifted, beautifully. (always with the comma and full stop; use under th
 Supporting lines: Affection, made visible. / For the people you'd pour a second cup for. / Packed by hand, sent with care. / যত্নে সাজানো উপহার।
 Promise: Every order leaves us gift-ready: beautiful to open, safe to send, easy to pay for.
 One-line boilerplate: Anaiza Nest is a Dhaka gifting house for tea sets, gift boxes and homeware, packed by hand and ready to give.
-Short boilerplate: Anaiza Nest curates ceramic and glass tea sets, gift collections and homeware for people who care how a gift feels to open. Every order is packed by hand and sent gift-ready, online at anaizanest.com and in store in Dhaka. Anaiza Nest is part of Fast-Signs Group, trading in Bangladesh since 2003.
-Facts: Dhaka, founded 2025, sells at anaizanest.com and in store, a Fast-Signs Group concern trading since 2003.
+Short boilerplate: Anaiza Nest curates ceramic and glass tea sets, gift collections and homeware for people who care how a gift feels to open. Every order is packed by hand and sent gift-ready, online at anaizanest.com and in store in Dhaka.
+Facts: Dhaka, founded 2026, sells at anaizanest.com and in store.
 
-Message pillars: 1 Gift-ready, always (arrives looking like a present; gift boxes with the product, hand packing, optional gift note). 2 Chosen, not crowded (a small edited range). 3 Made for the table (beautiful things meant for daily use, shown in use). 4 Buy with confidence (cash on delivery, a shop in Dhaka, Fast-Signs Group since 2003). Lead with 1 or 3, close with 4. Pillar 2 is for About and press.
+Message pillars: 1 Gift-ready, always (arrives looking like a present; gift boxes with the product, hand packing, optional gift note). 2 Chosen, not crowded (a small edited range). 3 Made for the table (beautiful things meant for daily use, shown in use). 4 Buy with confidence (cash on delivery, a shop in Dhaka). Lead with 1 or 3, close with 4. Pillar 2 is for About and press.
 Seal: round badge, one per layout, only three messages: Gift-ready, Packed by hand, Cash on delivery.
 CTAs: Order now, pay on delivery / Find the right gift / Shop tea sets / Send a gift / Ask for a corporate quotation.
 

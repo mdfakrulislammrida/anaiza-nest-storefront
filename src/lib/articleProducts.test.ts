@@ -300,7 +300,7 @@ describe("in the page", () => {
 
   it("says nothing about the shop's history or its former owners in public copy", () => {
     for (const path of ["./articleProducts.ts", "./articleCardHtml.ts", "../components/ArticleProductSection.tsx", "../components/BlogDetail.tsx"]) {
-      assert.doesNotMatch(source(path), /since 2003|Fast[- ]?Signs/i, path);
+      assert.doesNotMatch(source(path), /since\s+20(?:03)|\bfast[\s-]?signs/i, path);
     }
   });
 });
