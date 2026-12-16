@@ -28,7 +28,7 @@ What it checks, per page:
 | Rule | Limit |
 | --- | --- |
 | h1 | exactly one |
-| Pour line (`.pour-line`, `.an-pour`) | at most one, hidden from screen readers. The footer draws it on a page that has none of its own; where the page has one (the home hero, an article, a category's about text) the footer keeps a plain hairline |
+| Pour line (`.pour-line`, `.an-pour`) | at most one, hidden from screen readers (a homepage ritual card without a picture carries its own small gold one, 40px, by the owner's choice; the probe does not count it). The footer draws it on a page that has none of its own; where the page has one (the home hero, an article, a category's about text) the footer keeps a plain hairline |
 | Gift frame | inset 4% of the short side (within 1.5 px), hidden from screen readers |
 | Seal | at most one, and never on a product photograph (the empty states carry it; the product page has none) |
 | Burgundy | once: fills plus italic lines together |

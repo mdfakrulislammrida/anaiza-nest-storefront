@@ -52,8 +52,10 @@ describe("signature visuals in the source", () => {
     assert.deepEqual(filesWith(/linear-gradient\(/), ["app/prose.css"]);
   });
 
-  it("draws the pour line in two places (the home hero, and the footer where the page has no other) and the seal in one (an empty state: never on a product photograph)", () => {
-    assert.deepEqual(filesWith(/<PourLine\b/), ["components/Footer.tsx", "components/Hero.tsx"]);
+  it("draws the pour line in the home hero, the footer where the page has no other, and a ritual card without a picture (the owner's choice), and the seal in one (an empty state: never on a product photograph)", () => {
+    assert.deepEqual(filesWith(/<PourLine\b/), ["components/Footer.tsx", "components/Hero.tsx", "components/home/RitualsSection.tsx"]);
+    // On a ritual card it is drawn only when the card has no picture.
+    assert.match(files.find((file) => file.name === "components/home/RitualsSection.tsx")?.text ?? "", /\{!card\.image && <PourLine className="pour-line-gold left-6" length="2\.5rem" \/>\}/);
     assert.deepEqual(filesWith(/<Seal\b/), ["components/EmptyState.tsx"]);
   });
 

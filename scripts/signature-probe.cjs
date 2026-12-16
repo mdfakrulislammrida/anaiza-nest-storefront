@@ -81,7 +81,9 @@
       fixed: [],
     };
 
+    // A ritual card without a picture carries its own small pour line (the owner's choice); it is not the layout's one.
     Array.prototype.forEach.call(document.querySelectorAll(".pour-line, .an-pour"), function (line) {
+      if (line.closest('[data-rail="rituals"]')) return;
       snapshot.pour.push({ label: label(line), hidden: Boolean(line.closest('[aria-hidden="true"]')) });
     });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { formatPrice } from "@/lib/format";
 import { focalPosition, hasShopTable, phoneDot, shopTable } from "@/lib/homeSections";
 import { priceView } from "@/lib/pricing";
@@ -16,6 +16,24 @@ const SIZES = "(min-width: 1280px) 1232px, 100vw";
 export default function ShopTableSection({ settings, sectionId }: { settings: unknown; sectionId: number }) {
   const data = shopTable(settings);
   const [selected, setSelected] = useState(0);
+  const table = useRef<HTMLDivElement>(null);
+
+  // The first time the picture comes into view, the dots pulse twice (CSS only, see .dot-pulse in globals.css; none with reduced motion).
+  useEffect(() => {
+    const el = table.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          el.dataset.pulse = "true";
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.4 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   if (!hasShopTable(data) || !data.desktop) return null;
 
@@ -48,10 +66,15 @@ export default function ShopTableSection({ settings, sectionId }: { settings: un
 
   return (
     <section aria-labelledby={data.title ? titleId : undefined} aria-label={data.title ? undefined : "Shop the table"} className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-      <SectionHeading eyebrow={data.eyebrow} title={data.title} id={titleId} />
+      <SectionHeading eyebrow={data.eyebrow} title={data.title} id={titleId}>
+        <p className="mt-2 text-body text-stone">
+          <span className="sm:hidden">Tap a dot to see each piece.</span>
+          <span className="hidden sm:inline">Click a dot to see each piece.</span>
+        </p>
+      </SectionHeading>
 
       <div className="relative">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-btn bg-linen sm:aspect-[2/1]">
+        <div ref={table} className="dot-pulse relative aspect-[4/5] overflow-hidden rounded-btn bg-linen sm:aspect-[2/1]">
           <picture>
             {data.mobile && <source media="(max-width: 639px)" srcSet={data.mobile.srcset || data.mobile.src} sizes="100vw" />}
             <SectionPicture

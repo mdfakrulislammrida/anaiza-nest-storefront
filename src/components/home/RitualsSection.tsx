@@ -1,3 +1,4 @@
+import PourLine from "@/components/PourLine";
 import { hasRituals, rituals } from "@/lib/homeSections";
 import { FOCUS, FOCUS_ON_DARK, RAIL, RAIL_END, SectionHeading, SectionPicture, SmartLink, SwipeHint } from "./SectionParts";
 
@@ -15,7 +16,7 @@ export default function RitualsSection({ settings, sectionId }: { settings: unkn
           {data.cards.length > 1 && <SwipeHint />}
         </SectionHeading>
         {data.link && (
-          <SmartLink href={data.link.href} className={`mb-8 inline-flex min-h-11 items-center text-button text-navy underline-offset-4 hover:underline ${FOCUS}`}>
+          <SmartLink href={data.link.href} className={`mb-8 hidden min-h-11 items-center text-button text-navy underline-offset-4 hover:underline md:inline-flex ${FOCUS}`}>
             {data.link.text} →
           </SmartLink>
         )}
@@ -33,6 +34,8 @@ export default function RitualsSection({ settings, sectionId }: { settings: unkn
                   <SectionPicture image={card.image} sizes="(min-width: 1280px) 400px, (min-width: 640px) 33vw, 300px" />
                 </span>
               )}
+              {/* A card without a picture carries the brand kit's pour line instead: 1px, 40px, gold. */}
+              {!card.image && <PourLine className="pour-line-gold left-6" length="2.5rem" />}
               <span data-scrim className={card.image ? "relative bg-gradient-to-t from-deepink/90 via-deepink/70 to-transparent p-5 pt-16" : "relative p-5"}>
                 <span className={`block font-serif text-h2 ${card.image ? "text-ivory" : "text-charcoal"}`}>{card.title}</span>
                 {card.line && <span className={`mt-1 block text-body ${card.image ? "text-champagne" : "text-stone"}`}>{card.line}</span>}
@@ -42,6 +45,13 @@ export default function RitualsSection({ settings, sectionId }: { settings: unkn
         ))}
         {RAIL_END}
       </ul>
+
+      {/* Under 768px the link sits on its own line under the cards. */}
+      {data.link && (
+        <SmartLink href={data.link.href} className={`mt-4 inline-flex min-h-11 items-center text-button text-navy underline-offset-4 hover:underline md:hidden ${FOCUS}`}>
+          {data.link.text} →
+        </SmartLink>
+      )}
     </section>
   );
 }

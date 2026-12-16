@@ -261,3 +261,35 @@ describe("every new section", () => {
     assert.match(home, /default:\s*\n\s*\/\/ Forward-compatible/);
   });
 });
+
+describe("HP3 polish", () => {
+  it("puts the rituals link under the cards below 768px, and beside the title from 768px", () => {
+    const code = component("RitualsSection");
+    assert.match(code, /mb-8 hidden min-h-11 items-center .* md:inline-flex/);
+    assert.match(code, /mt-4 inline-flex min-h-11 items-center .* md:hidden/);
+    assert.equal(code.match(/\{data\.link\.text\} →/g)?.length, 2);
+  });
+
+  it("draws a gold 40px pour line on a ritual card only when it has no picture", () => {
+    assert.match(component("RitualsSection"), /\{!card\.image && <PourLine className="pour-line-gold left-6" length="2\.5rem" \/>\}/);
+  });
+
+  it("tells the visitor what the dots do: tap on a phone, click on a wide screen", () => {
+    const code = component("ShopTableSection");
+    assert.match(code, /<span className="sm:hidden">Tap a dot to see each piece\.<\/span>/);
+    assert.match(code, /<span className="hidden sm:inline">Click a dot to see each piece\.<\/span>/);
+  });
+
+  it("pulses the dots twice when the picture first comes into view, in CSS, and not at all with reduced motion", () => {
+    const code = component("ShopTableSection");
+    assert.match(code, /IntersectionObserver/);
+    assert.match(code, /el\.dataset\.pulse = "true";\s*observer\.disconnect\(\);/);
+    assert.match(code, /className="dot-pulse /);
+    const css = source("../app/globals.css");
+    const block = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference) {\n  .dot-pulse"));
+    assert.match(block, /animation: dot-pulse-grow 1\.1s ease-out 2;/);
+    assert.match(block, /animation: dot-pulse-ring 1\.1s ease-out 2;/);
+    assert.match(css, /@keyframes dot-pulse-grow \{[\s\S]*?scale: 1\.08;/);
+    assert.doesNotMatch(css.slice(0, css.indexOf("@media (prefers-reduced-motion: no-preference) {\n  .dot-pulse")), /\.dot-pulse\[data-pulse/);
+  });
+});

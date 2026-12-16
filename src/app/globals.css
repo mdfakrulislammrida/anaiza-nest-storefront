@@ -325,3 +325,43 @@ h4 {
     animation: none;
   }
 }
+
+/* Shop the table: the first time the picture comes into view, each product dot grows a little (1 to 1.08) and a thin gold ring
+   fades out around it, twice, then stays still. Nothing moves for anyone who asked for less motion. */
+@keyframes dot-pulse-grow {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.08;
+  }
+}
+
+@keyframes dot-pulse-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot-pulse[data-pulse="true"] [data-dot] {
+    animation: dot-pulse-grow 1.1s ease-out 2;
+  }
+
+  .dot-pulse[data-pulse="true"] [data-dot]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: dot-pulse-ring 1.1s ease-out 2;
+  }
+}
