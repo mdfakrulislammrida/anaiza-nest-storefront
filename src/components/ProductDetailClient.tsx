@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getProductLive, getProducts } from "@/lib/api";
 import { noteViewed } from "@/lib/checkoutSession";
+import { countProductView } from "@/lib/countShopEvent";
 import { LIVE_WAIT_MS, loadWithRetry, viewItemProduct } from "@/lib/liveProduct";
 import { trackViewItem } from "@/lib/tracking";
 import ProductDetail from "./ProductDetail";
@@ -73,6 +74,7 @@ export default function ProductDetailClient({
     if (phase === "pending" || viewed.current === initialProduct.slug) return;
     viewed.current = initialProduct.slug;
     trackViewItem(viewItemProduct(product));
+    countProductView(initialProduct.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once for the product this page loaded with; a later refresh must not fire it again
   }, [phase, initialProduct.slug]);
 

@@ -6,6 +6,7 @@ import type { FormProof } from "./formGuard";
 import type { SlugRedirectEntry } from "./slugs";
 import type { RecoveredCart } from "./cartRecovery";
 import type { SessionPayload } from "./recovery";
+import type { ShopEvent } from "./shopCounts";
 import type {
   ApiValidationError,
   Article,
@@ -376,6 +377,21 @@ export async function sendLandingEvent(slug: string, type: "view" | "add_to_cart
       keepalive: true,
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ type }),
+    });
+  } catch {
+    // Counting is never worth showing an error for.
+  }
+}
+
+// A product looked at, put in a cart, or a search, for the admin's own totals (see shopCounts.ts). Fire and forget, and nothing about the visitor is in it.
+export async function sendShopEvent(event: ShopEvent): Promise<void> {
+  try {
+    await fetch(`${API_BASE_URL}/shop-events`, {
+      method: "POST",
+      keepalive: true,
+      credentials: "omit",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(event),
     });
   } catch {
     // Counting is never worth showing an error for.

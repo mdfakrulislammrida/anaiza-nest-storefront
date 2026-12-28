@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { getProducts } from "@/lib/api";
+import { countSearch } from "@/lib/countShopEvent";
+import { isPlainSearch } from "@/lib/shopCounts";
 import { trackSearch, trackViewItemList } from "@/lib/tracking";
 import ActiveFilterChips from "./ActiveFilterChips";
 import FilterSheet from "./FilterSheet";
@@ -96,6 +98,9 @@ export default function ProductListing({
           setResult(res);
           setFailed(false);
           trackViewItemList(res.data, breadcrumbLabel);
+          if (search && isPlainSearch({ search, tag, minPrice, maxPrice, page: currentPage, fixed: fixedParamsRef.current !== undefined })) {
+            countSearch(search, res.meta.total);
+          }
         }
       })
       .catch(() => {

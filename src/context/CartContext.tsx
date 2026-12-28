@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { feedItemId, trackAddToCart, trackRemoveFromCart } from "@/lib/tracking";
+import { countAddToCart } from "@/lib/countShopEvent";
 import type { RestoreLine } from "@/lib/cartRecovery";
 import { CART_KEY, loadCart } from "@/lib/storedState";
 import { cartKind, linesFor, type CartKind, type CheckoutScope } from "@/lib/preorder";
@@ -130,6 +131,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addItem = useCallback(
     (product: CartAddableProduct, variant: ProductVariant | null, quantity: number) => {
       trackAddToCart(product, quantity, variant);
+      countAddToCart(product.id);
       const key = cartKey(product.id, variant?.id ?? null);
       setItems((prev) => {
         const existing = prev.find((item) => item.key === key);
